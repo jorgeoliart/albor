@@ -390,9 +390,14 @@ public final class PlayerService extends Service {
             if (cover != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
             session.setMetadata(m.build());
             if (wantsToPlay) {
-                if (!foreground) startForegroundService(new Intent(this, PlayerService.class));
-                startForeground(NOTE, notification(t));
-                foreground = true;
+                try {
+                    if (!foreground) startForegroundService(new Intent(this, PlayerService.class));
+                    startForeground(NOTE, notification(t));
+                    foreground = true;
+                } catch (IllegalStateException e) {
+                    // Android 12+ puede negarlo si Alondra vuelve a sonar sola en segundo plano; se reintenta al siguiente cambio.
+                    android.util.Log.w("Alondra", "Sin primer plano", e);
+                }
             } else if (foreground) {
                 stopForeground(false);
                 foreground = false;

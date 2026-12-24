@@ -1,4 +1,5 @@
 // Compila Alondra sin Gradle ni Android Studio: node alondra/compilar.mjs
+// «node alondra/compilar.mjs compartir» crea la edición para otros teléfonos, sin el control de Spotify.
 // Solo crea archivos en la PC; nunca instala nada en el teléfono.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,7 +14,8 @@ const platform = path.join(sdk, 'platforms/android-36/android.jar');
 const jdk = (name) => path.join(tools, 'jdk-17/bin', `${name}.exe`);
 const src = path.join(here, 'app/src/main');
 const out = path.join(here, 'build');
-const version = { code: '2', name: '0.2' };
+const version = { code: '3', name: '0.2.1' };
+const share = process.argv[2] === 'compartir';
 
 for (const f of [platform, jdk('javac'), path.join(bt, 'aapt2.exe')])
   if (!fs.existsSync(f)) throw new Error(`Falta ${f}`);
@@ -31,9 +33,17 @@ run(jdk('java'), ['-Dstdout.encoding=UTF-8', '-cp', tests, 'app.alondra.PlayQueu
 
 console.log('2/5 Recursos');
 const res = path.join(out, 'res.zip'), base = path.join(out, 'base.apk');
+const manifest = path.join(out, 'AndroidManifest.xml');
+let xml = fs.readFileSync(path.join(src, 'AndroidManifest.xml'), 'utf8');
+if (share) {
+  const less = xml.replace(/\s*<!-- control:inicio -->[\s\S]*?<!-- control:fin -->/, '');
+  if (less === xml || less.includes('NOTIFICATION_LISTENER')) throw new Error('No se pudo quitar el control de otras apps.');
+  xml = less;
+}
+fs.writeFileSync(manifest, xml);
 run(path.join(bt, 'aapt2.exe'), ['compile', '--dir', path.join(src, 'res'), '-o', res]);
-run(path.join(bt, 'aapt2.exe'), ['link', '-I', platform, '--manifest', path.join(src, 'AndroidManifest.xml'), '--java', gen,
-  '--min-sdk-version', '29', '--target-sdk-version', '29', '--version-code', version.code, '--version-name', version.name, '-o', base, res]);
+run(path.join(bt, 'aapt2.exe'), ['link', '-I', platform, '--manifest', manifest, '--java', gen,
+  '--min-sdk-version', '29', '--target-sdk-version', '33', '--version-code', version.code, '--version-name', version.name, '-o', base, res]);
 
 console.log('3/5 Código');
 run(jdk('javac'), ['-J-Xmx512m', '-encoding', 'UTF-8', '-Xlint:all,-deprecation,-options,-serial', '-source', '11', '-target', '11',
@@ -43,7 +53,7 @@ run(jdk('java'), ['-Xmx700m', '-cp', path.join(bt, 'lib/d8.jar'), 'com.android.t
 console.log('4/5 Paquete');
 // Los assets van con jar: aapt2 en Windows los guarda con «\\» y Android no los encuentra.
 run(jdk('jar'), ['--update', '--no-manifest', '--file', base, '-C', dex, 'classes.dex', '-C', src, 'assets']);
-const aligned = path.join(out, 'alineada.apk'), apk = path.join(out, 'alondra.apk');
+const aligned = path.join(out, 'alineada.apk'), apk = path.join(out, share ? 'alondra-compartir.apk' : 'alondra.apk');
 run(path.join(bt, 'zipalign.exe'), ['-f', '4', base, aligned]);
 
 console.log('5/5 Firma local');

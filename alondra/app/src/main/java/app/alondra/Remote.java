@@ -43,6 +43,12 @@ final class Remote {
         manager = c.getSystemService(MediaSessionManager.class);
     }
 
+    /** La edición para compartir no incluye este control: Play Protect bloquea ese permiso fuera de Play Store. */
+    boolean supported() {
+        try { context.getPackageManager().getServiceInfo(link, 0); return true; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
+    }
+
     boolean allowed() { return context.getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(link); }
 
     void start() {

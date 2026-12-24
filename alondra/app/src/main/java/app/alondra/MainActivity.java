@@ -52,6 +52,7 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements PlayerService.Listener {
     private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6;
+    private static final String MUSIC = android.os.Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -170,7 +171,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         buildRadio(pages[RADIO]);
         buildLink(pages[LINK]);
         setContentView(root);
-        if (!allowed()) requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+        if (!allowed()) requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
+                ? new String[]{MUSIC, Manifest.permission.POST_NOTIFICATIONS} : new String[]{MUSIC}, 1);
     }
 
     @Override protected void onStart() {
@@ -228,7 +230,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { showSystem(); }
     };
 
-    private boolean allowed() { return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED; }
+    private boolean allowed() { return checkSelfPermission(MUSIC) == PackageManager.PERMISSION_GRANTED; }
 
     private void scan() {
         if (!allowed()) { showLibrary(); return; }
@@ -628,8 +630,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     }
 
     private void askPermission() {
-        if (shouldShowRequestPermissionRationale(Manifest.permission.READ_EXTERNAL_STORAGE))
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+        if (shouldShowRequestPermissionRationale(MUSIC))
+            requestPermissions(new String[]{MUSIC}, 1);
         else startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null)));
     }
 
@@ -652,6 +654,10 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     }
 
     private void openLink(String name) {
+        if (!remote.supported()) {
+            if (installed(name)) openApp(name, Remote.label(name)); else openStore(name);
+            return;
+        }
         linked = name;
         remote.look(name);
         if (page == LINK) showLink(); else go(LINK);
@@ -743,7 +749,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         heart.set(Widgets.HEART, on ? "Quitar de Favoritas" : "Guardar en Favoritas", on ? Ui.ACCENT : Ui.MUTED);
     }
 
-    private String linkWord(String app) { return !installed(app) ? "Sin instalar" : remote.playing(app) ? "Suena ahora" : remote.allowed() ? "Controlar" : "Conectar"; }
+    private String linkWord(String app) { return !installed(app) ? "Sin instalar" : !remote.supported() ? "Abrir" : remote.playing(app) ? "Suena ahora" : remote.allowed() ? "Controlar" : "Conectar"; }
 
     private void showLink() {
         spotifySub.setText(linkWord(Remote.SPOTIFY));
