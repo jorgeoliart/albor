@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Capturas y artefactos de AI Studio: contienen datos personales del teléfono
+.aistudio/
+public/assets/aistudio/

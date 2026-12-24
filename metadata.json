@@ -1,0 +1,8 @@
+{
+  "name": "Samsung transformer",
+  "description": "App para realmente hackear y tansformar un Samsung",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Segoe UI", "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Segoe UI", "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-calligraphy: "Gabriola", "Cormorant Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: var(--nv-bg);
+  --color-surface: var(--nv-surface);
+  --color-elevated: var(--nv-elevated);
+  --color-hairline: var(--nv-border);
+  --color-hairline-strong: var(--nv-line-soft);
+
+  --color-ink: var(--nv-ink);
+  --color-ink-secondary: var(--nv-ink-secondary);
+  --color-ink-muted: var(--nv-ink-secondary);
+
+  --color-accent: var(--nv-accent);
+  --color-accent-hover: var(--nv-accent-shadow);
+  --color-accent-soft: var(--nv-line);
+
+  --color-safe: var(--nv-ok);
+  --color-caution: var(--nv-copper);
+  --color-critical: var(--nv-accent);
+}
+
+/* Tema Claro: el mismo Medianoche de día */
+:root {
+  --nv-bg: #e8e8f4;
+  --nv-surface: #f7f6fc;
+  --nv-elevated: #efedf9;
+  --nv-border: #d3d0e6;
+  --nv-line: #323d70;
+  --nv-line-soft: #9a8fca;
+  --nv-copper: #b9784f;
+  --nv-copper-text: #8f5634;
+  --nv-accent: #b83f66;
+  --nv-accent-shadow: #84304c;
+  --nv-ink: #1d2033;
+  --nv-ink-secondary: #5f627d;
+  --nv-track: #dedcef;
+  --nv-ok: #1f7a65;
+  --nv-btn-inner: #f5cfb4;
+  --nv-btn-text: #ffffff;
+  --nv-overlay: rgba(29, 32, 51, 0.45);
+}
+
+/* Tema Medianoche: predeterminado */
+.dark {
+  --nv-bg: #0e101c;
+  --nv-surface: #161a2b;
+  --nv-elevated: #1e2338;
+  --nv-border: #2a2f4a;
+  --nv-line: #a9bde8;
+  --nv-line-soft: #6a5f9e;
+  --nv-copper: #cf9570;
+  --nv-copper-text: #dfaa86;
+  --nv-accent: #d0607e;
+  --nv-accent-shadow: #84344a;
+  --nv-ink: #eceaf4;
+  --nv-ink-secondary: #9c9fb8;
+  --nv-track: #272c44;
+  --nv-ok: #6fd0b4;
+  --nv-btn-inner: #f1c9a8;
+  --nv-btn-text: #0e101c;
+  --nv-overlay: rgba(6, 7, 14, 0.72);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--nv-bg);
+    color: var(--nv-ink);
+    font-family: var(--font-sans);
+    letter-spacing: 0.005em;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+.nv-title {
+  font-family: var(--font-calligraphy);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: 0.01em;
+  color: var(--nv-line);
+}
+
+/* Botón principal píldora (estilo Sirene): sombra sólida 4 px + filete interior a 5 px */
+.nv-btn-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--nv-accent);
+  color: var(--nv-btn-text);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  box-shadow: 0 4px 0 0 var(--nv-accent-shadow);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 110ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms ease;
+  cursor: pointer;
+}
+
+.nv-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 9999px;
+  border: 1px solid var(--nv-btn-inner);
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.nv-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.nv-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--nv-accent-shadow);
+}
+
+.nv-btn-primary:focus-visible {
+  outline: 2px solid var(--nv-line);
+  outline-offset: 3px;
+}
+
+.nv-btn-primary:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 0 var(--nv-accent-shadow);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars matching Medianoche / Claro */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--nv-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--nv-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--nv-line-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  #root,
+  .nv-btn-primary {
+    transition: none;
+  }
+}
