@@ -1,8 +1,10 @@
 import type {
   DeviceProfile,
   LocalDevice,
+  LocalFileList,
   PackageDeviceState,
   RootDiagnosticsResult,
+  VerifyResult,
 } from '../types';
 import type { SamsungAdbSession, ShellResult } from './adbClient';
 
@@ -49,6 +51,14 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
     );
   }
   return json as T;
+}
+
+export async function listLocalFiles(): Promise<LocalFileList> {
+  return (await request<{ data: LocalFileList }>('/files')).data;
+}
+
+export async function verifyLocalFile(name: string): Promise<VerifyResult> {
+  return (await request<{ data: VerifyResult }>('/files/verify', { name })).data;
 }
 
 /** Prefiere el A10; con varios teléfonos y ningún A10 no adivina. */

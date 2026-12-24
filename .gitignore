@@ -13,3 +13,7 @@ public/assets/aistudio/
 
 # adb.exe oficial de Google, se descarga en local
 tools/
+
+# Firmware y Magisk descargados: pesan varios GB
+firmware/*
+!firmware/LEEME.txt

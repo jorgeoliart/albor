@@ -123,6 +123,23 @@ export interface LocalDevice {
   model: string | null;
 }
 
+export interface LocalFile {
+  name: string;
+  sizeBytes: number;
+}
+
+export interface LocalFileList {
+  dir: string;
+  freeBytes: number;
+  files: LocalFile[];
+}
+
+export interface VerifyResult {
+  sha256: string;
+  /** MD5 que Samsung incrusta al final de los .tar.md5. */
+  samsungMd5: 'ok' | 'mismatch' | 'missing' | 'not_applicable';
+}
+
 export interface PendingBatchAction {
   mode: PackageActionMode;
   packages: MergedPackage[];

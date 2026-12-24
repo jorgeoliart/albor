@@ -8,6 +8,7 @@ import express, {
 import { isAllowedConsoleCommand } from '../src/data/consoleCommands';
 import { SamsungAdbSession } from '../src/services/adbClient';
 import { AdbError, type AdbRunner } from './adb';
+import { FileCheckError, type FirmwareFolder } from './files';
 
 /**
  * Lista cerrada de lecturas. El navegador elige un nombre, nunca un comando.
@@ -39,7 +40,12 @@ function wrap(handler: (req: Request, res: Response) => Promise<void>): RequestH
   };
 }
 
-export function createApiApp(adb: AdbRunner, token: string, port: number) {
+export function createApiApp(
+  adb: AdbRunner,
+  firmware: FirmwareFolder,
+  token: string,
+  port: number,
+) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -110,6 +116,16 @@ export function createApiApp(adb: AdbRunner, token: string, port: number) {
     res.json({ data: await (await requireDevice(req.params.serial)).runShell(command) });
   }));
 
+  api.get('/files', wrap(async (_req, res) => {
+    res.json({ data: await firmware.list() });
+  }));
+
+  api.post('/files/verify', wrap(async (req, res) => {
+    const name = req.body?.name;
+    if (typeof name !== 'string') throw new FileCheckError('Falta el nombre del archivo.');
+    res.json({ data: await firmware.verify(name) });
+  }));
+
   api.use((_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', error: 'Ruta no disponible.' });
   });
@@ -117,6 +133,10 @@ export function createApiApp(adb: AdbRunner, token: string, port: number) {
   api.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AdbError) {
       res.status(409).json({ code: err.code, error: err.message });
+      return;
+    }
+    if (err instanceof FileCheckError) {
+      res.status(409).json({ code: 'FILE_CHECK', error: err.message });
       return;
     }
     console.error(err);

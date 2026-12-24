@@ -15,7 +15,7 @@ export const SM_A105M_REFERENCE_DIAG: RootDiagnosticsResult = {
   deviceCode: 'a10',
   board: 'exynos7884B',
   platform: 'Exynos 7884',
-  abi: 'Sin lectura',
+  abi: 'armeabi-v7a (32 bits)',
   bootloader: 'A105MUBS...',
   binaryBit: null,
   flashLocked: 'unknown',
@@ -49,7 +49,7 @@ export const TRANSFORM_ROLES: TransformRoleSpec[] = [
     shortLabel: 'Reproductor Hi-Fi',
     summary:
       'Convierte el Galaxy A10 en una fuente dedicada de música local (FLAC/MP3 en microSD), radio web y streaming sin distracciones ni apps de teléfono.',
-    osRecommendation: 'Android ligero (LineageOS GSI ARM64 sin GApps) + Magisk',
+    osRecommendation: 'Android 10 oficial recortado + Magisk',
     a10Fit: 'Excelente como transporte',
     a10FitTone: 'ok',
     keyNotes: [
@@ -176,7 +176,7 @@ export const TRANSFORM_STEPS: TransformStepSpec[] = [
     details: [
       'Pulsa «Diagnosticar para Root» arriba o ejecuta el script de auditoría para Windows y guarda el informe.',
       'Anota el valor exacto de «ro.bootloader» (ejemplo: A105MUBS6CUA1 → binario 6).',
-      'Guarda una copia de la lista de paquetes y de tus archivos personales; desbloquear el bootloader borra todo el teléfono.',
+      'Si algo del teléfono te importa, cópialo antes: desbloquear el bootloader o instalar firmware puede borrarlo todo.',
     ],
     commandSnippet: 'adb shell getprop ro.bootloader',
   },
@@ -185,7 +185,7 @@ export const TRANSFORM_STEPS: TransformStepSpec[] = [
     phase: 'Fase 3',
     title: 'Activar Desbloqueo OEM y entrar a Download Mode',
     summary:
-      'En el SM-A105M con chip Exynos 7884 el bootloader sí es desbloqueable desde Download Mode.',
+      'Si la ficha indica «Estado del bootloader: Desbloqueado», este paso ya está hecho: no cambies el ajuste ni vuelvas a bloquearlo.',
     details: [
       'En el teléfono: Ajustes → Opciones de desarrollador → activa «Desbloqueo de OEM» (si no aparece, conéctalo a Wi-Fi y espera unos minutos).',
       'Apaga el equipo por completo. Mantén pulsados Volumen arriba + Volumen abajo y conecta el cable USB al PC.',
@@ -203,8 +203,9 @@ export const TRANSFORM_STEPS: TransformStepSpec[] = [
       'El Galaxy A10 (Exynos 7884) usa partición de recuperación / vbmeta que deben verificarse juntas al parchear con Magisk.',
     details: [
       'Descarga el firmware stock oficial exacto de SM-A105M para tu región y mismo número binario.',
-      'Extrae boot.img y vbmeta.img del archivo AP con 7-Zip y pásalos al teléfono.',
-      'Parchea la imagen en la app oficial de Magisk, cópiala de vuelta al PC y empaquétala con Odin (sin «Auto Reboot» activado en el primer flasheo).',
+      'Comprueba los archivos en «Verificar archivos». En este modelo Magisk se instala en la partición recovery, no en boot: al parchear hay que marcar «Modo recovery».',
+      'Para que el root esté activo, el teléfono debe arrancar siempre por recovery.',
+      'Parchea el archivo en la app oficial de Magisk, cópialo de vuelta al PC e instálalo con Odin (sin «Auto Reboot» activado en el primer flasheo).',
       'En esta consola no ejecutamos flasheo directo por seguridad: todo el proceso de Odin se realiza en Windows con cable de datos directo al puerto trasero.',
     ],
   },
@@ -215,7 +216,7 @@ export const TRANSFORM_STEPS: TransformStepSpec[] = [
     summary:
       'Libera memoria RAM (de 1.7 GB reales) y protege la batería para uso conectado.',
     details: [
-      'Opción ligera: flashea una imagen GSI ARM64 (LineageOS sin apps de Google) aprovechando Project Treble (VNDK 29).',
+      'Opción ligera, si el sistema oficial va lento: una ROM específica del A10 o una GSI de tipo «a64». El teléfono usa Android de 32 bits; una GSI ARM64 no sirve.',
       'Opción simple: quédate en Android 10 stock con root y elimina apps no esenciales usando la sección «Limpiar bloatware» (perfil de audio).',
       'Activa modo avión + Wi-Fi para apagar la radio celular y ganar estabilidad y batería.',
       'Con root, instala un limitador de carga (ej. ACC al 60%) para evitar que la batería se infle si lo dejas fijo junto a tu equipo de audio.',

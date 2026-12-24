@@ -35,8 +35,9 @@ import {
   NouveauMeterBar,
   NouveauWidePanel,
 } from './NouveauOrnaments';
+import { VerifyFilesPanel } from './VerifyFilesPanel';
 
-type TransformSubTab = 'diagnostics' | 'guide' | 'scripts';
+type TransformSubTab = 'diagnostics' | 'guide' | 'verify' | 'scripts';
 
 interface TransformRootViewProps {
   isConnected: boolean;
@@ -331,6 +332,7 @@ export function TransformRootView({
             [
               { id: 'diagnostics', label: 'Diagnóstico y audio' },
               { id: 'guide', label: 'Ruta paso a paso' },
+              { id: 'verify', label: 'Verificar archivos' },
               { id: 'scripts', label: 'Scripts Windows' },
             ] as const
           ).map((tab) => {
@@ -797,7 +799,11 @@ export function TransformRootView({
         </div>
       )}
 
-      {/* TAB 3: Scripts Windows en 3 columnas equilibradas */}
+      {subTab === 'verify' && (
+        <VerifyFilesPanel diagnostics={diagnostics} onCopyText={onCopyText} />
+      )}
+
+      {/* TAB 4: Scripts Windows en 3 columnas equilibradas */}
       {subTab === 'scripts' && (
         <div className="grid gap-6 lg:grid-cols-3 items-stretch">
           <section className="rounded-lg bg-[var(--nv-surface)] border border-[var(--nv-copper)]/65 p-6 flex flex-col justify-between gap-5">

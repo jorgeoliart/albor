@@ -1,0 +1,2 @@
+Coloca aqui los archivos de firmware (AP, BL, CP, CSC) y el APK de Magisk.
+Albor los lee y los comprueba en la seccion "Verificar archivos"; nunca los modifica ni los flashea.

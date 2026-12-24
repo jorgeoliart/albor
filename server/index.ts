@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { AdbRunner, resolveAdbPath } from './adb';
 import { createApiApp } from './app';
+import { FirmwareFolder } from './files';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const production = process.argv.includes('--prod');
@@ -17,7 +18,8 @@ const withToken = (html: string) =>
   html.replace('</head>', `<meta name="albor-token" content="${token}" /></head>`);
 
 const adb = new AdbRunner(resolveAdbPath(rootDir));
-const app = createApiApp(adb, token, port);
+const firmware = new FirmwareFolder(path.join(rootDir, 'firmware'));
+const app = createApiApp(adb, firmware, token, port);
 const server = http.createServer(app);
 
 if (production) {

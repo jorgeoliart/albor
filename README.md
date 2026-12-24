@@ -21,6 +21,7 @@ Otros comandos: `npm run lint` (revisión de tipos), `npm run build` y `npm star
 ## Cómo funciona
 
 - `server/`: servidor local que ejecuta `adb.exe`. Solo escucha en `127.0.0.1`, exige un token que cambia en cada arranque y rechaza peticiones de otras páginas.
+- `firmware/`: carpeta local (fuera de Git) para comprobar firmware y Magisk: modelo, binario, MD5 de Samsung y SHA256.
 - `src/services/adbClient.ts`: lecturas del teléfono; las ejecuta el servidor.
 - `src/services/localSession.ts`: sesión del navegador contra ese servidor.
 
