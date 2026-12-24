@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Copy, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { QUICK_COMMANDS } from '../data/consoleCommands';
 import type { ConsoleEntry, HistoryEntry } from '../types';
 
 interface ConsoleHistoryViewProps {
@@ -13,15 +14,6 @@ interface ConsoleHistoryViewProps {
   onClearHistory: () => void;
   onCopyText: (label: string, text: string) => void;
 }
-
-const QUICK_COMMANDS: { label: string; command: string }[] = [
-  { label: 'Modelo', command: 'getprop ro.product.model' },
-  { label: 'Android', command: 'getprop ro.build.version.release' },
-  { label: 'Batería', command: 'dumpsys battery | head -n 20' },
-  { label: 'Espacio /data', command: 'df -h /data' },
-  { label: 'Apps de usuario', command: 'pm list packages -3' },
-  { label: 'Inhabilitadas', command: 'pm list packages -d' },
-];
 
 export function ConsoleHistoryView({
   isConnected,
@@ -51,7 +43,7 @@ export function ConsoleHistoryView({
           Consola ADB e historial reversible
         </h1>
         <p className="mt-1 text-[13.5px] text-[var(--nv-ink-secondary)]">
-          Ejecuta comandos de lectura o diagnóstico directo cuando el Samsung esté conectado por WebUSB, y consulta el historial local de cambios.
+          Consulta datos del Samsung conectado con comandos de solo lectura y revisa el historial local de cambios.
         </p>
       </div>
 
@@ -108,8 +100,8 @@ export function ConsoleHistoryView({
             <div className="text-[var(--nv-ink-secondary)]">
               Sin comandos ejecutados todavía en esta sesión.{' '}
               {isConnected
-                ? 'Usa un comando rápido o escribe una instrucción shell abajo.'
-                : 'Conecta el Samsung por WebUSB para habilitar la consola interactiva.'}
+                ? 'Usa un comando rápido o escribe «getprop <propiedad>» abajo.'
+                : 'Conecta el Samsung para habilitar la consola.'}
             </div>
           ) : (
             logs.map((entry) => (
@@ -156,8 +148,8 @@ export function ConsoleHistoryView({
             onChange={(e) => setInput(e.target.value)}
             placeholder={
               isConnected
-                ? 'Escribe un comando shell (ej. pm list packages -3)'
-                : 'Conecta un Samsung por WebUSB para ejecutar comandos'
+                ? 'Escribe una lectura (ej. getprop ro.bootloader)'
+                : 'Conecta un Samsung para ejecutar comandos'
             }
             className="flex-1 rounded-md border border-[var(--nv-line-soft)] bg-[var(--nv-bg)] px-3 py-2 font-mono text-[12.5px] text-[var(--nv-ink)] placeholder:text-[var(--nv-ink-secondary)] focus:border-[var(--nv-accent)] focus:outline-none disabled:opacity-50"
           />
@@ -197,7 +189,7 @@ export function ConsoleHistoryView({
         <div className="rounded-lg border border-[var(--nv-border)] bg-[var(--nv-surface)] overflow-x-auto">
           {history.length === 0 ? (
             <div className="px-6 py-10 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
-              Aún no has ejecutado cambios desde la consola WebUSB.
+              Aún no has ejecutado cambios desde Albor.
             </div>
           ) : (
             <table className="w-full min-w-[660px] border-collapse text-left text-[13px]">

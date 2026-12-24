@@ -151,7 +151,7 @@ export function AppSizesView({
               ? diskStats
                 ? 'Actualizar análisis'
                 : 'Analizar espacio por app'
-              : 'Conecta por WebUSB para analizar'}
+              : 'Conecta el Samsung para analizar'}
         </button>
       </div>
 
@@ -341,7 +341,7 @@ export function AppSizesView({
           <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
             {isConnected
               ? 'Pulsa «Analizar espacio por app» para ver exactamente cuáles apps se están comiendo la memoria interna.'
-              : 'Conecta tu Samsung por WebUSB para leer el tamaño real de cada aplicación.'}
+              : 'Conecta tu Samsung para leer el tamaño real de cada aplicación.'}
           </div>
         ) : mergedRows.length === 0 ? (
           <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">

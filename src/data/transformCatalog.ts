@@ -9,12 +9,13 @@ import type {
  * última lectura compartida por el usuario (batería en 0% · Android 10 · 1.7 GB RAM).
  */
 export const SM_A105M_REFERENCE_DIAG: RootDiagnosticsResult = {
+  serial: null,
   checkedAt: 'Referencia SM-A105M',
   model: 'SM-A105M',
   deviceCode: 'a10',
   board: 'exynos7884B',
   platform: 'Exynos 7884',
-  abi: 'arm64-v8a / armeabi-v7a',
+  abi: 'Sin lectura',
   bootloader: 'A105MUBS...',
   binaryBit: null,
   flashLocked: 'unknown',
@@ -34,7 +35,10 @@ export const SM_A105M_REFERENCE_DIAG: RootDiagnosticsResult = {
   ramAvailableMb: 635,
   storageFreeGb: 17.1,
   storageTotalGb: 24.0,
+  sdCardChecked: false,
   sdCardPath: null,
+  sdFreeGb: null,
+  sdTotalGb: null,
   isReference: true,
 };
 

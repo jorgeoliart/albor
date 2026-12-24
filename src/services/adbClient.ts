@@ -1,6 +1,3 @@
-import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
-import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
-import { AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 import type {
   AnimationScale,
   AppDiskStat,
@@ -13,12 +10,10 @@ import type {
   StorageFolderStat,
   StorageScanResult,
   StorageVolumeInfo,
-  WebUsbSupportInfo,
 } from '../types';
 import {
   SafetyGateError,
   getBatteryBlockReason,
-  isRebootCommand,
 } from '../utils/safetyGate';
 
 export interface ShellResult {
@@ -26,322 +21,34 @@ export interface ShellResult {
   exitCode: number;
 }
 
-export function detectWebUsbSupport(): WebUsbSupportInfo {
-  const secureContext = typeof window !== 'undefined' && window.isSecureContext;
-  let inIframe = false;
-  try {
-    inIframe = window.self !== window.top;
-  } catch {
-    inIframe = true;
-  }
-
-  let policyBlocked = false;
-  try {
-    const doc = document as Document & {
-      permissionsPolicy?: { allowsFeature?: (name: string) => boolean };
-      featurePolicy?: { allowsFeature?: (name: string) => boolean };
-    };
-    const policy = doc.permissionsPolicy ?? doc.featurePolicy;
-    if (policy && typeof policy.allowsFeature === 'function') {
-      policyBlocked = !policy.allowsFeature('usb');
-    }
-  } catch {
-    policyBlocked = false;
-  }
-
-  const hasApi = Boolean(AdbDaemonWebUsbDeviceManager.BROWSER);
-
-  if (!secureContext) {
-    return {
-      supported: false,
-      inIframe,
-      secureContext,
-      policyBlocked,
-      reason: 'WebUSB requiere HTTPS o localhost. Puedes usar los scripts de Windows en cualquier entorno.',
-    };
-  }
-
-  if (!hasApi) {
-    return {
-      supported: false,
-      inIframe,
-      secureContext,
-      policyBlocked,
-      reason: 'Este navegador no soporta WebUSB. Abre esta herramienta en Google Chrome o Microsoft Edge, o descarga los scripts para Windows.',
-    };
-  }
-
-  if (policyBlocked) {
-    return {
-      supported: false,
-      inIframe,
-      secureContext,
-      policyBlocked: true,
-      reason: 'Esta vista embebida bloquea el acceso directo a puertos USB por política del navegador. Ábrela en una pestaña independiente o usa los scripts locales para Windows.',
-    };
-  }
-
-  return {
-    supported: true,
-    inIframe,
-    secureContext,
-    policyBlocked: false,
-    reason: null,
-  };
+/** Canal hacia un teléfono concreto. En Albor lo implementa el servidor local con adb.exe. */
+export interface AdbTransport {
+  serial: string;
+  /** Rechaza solo si falla la conexión; un comando fallido devuelve su exitCode. */
+  shell(command: string): Promise<ShellResult>;
 }
 
-export function formatAdbError(
-  err: unknown,
-  context: 'connect' | 'command' = 'connect',
-): string {
-  const raw = err instanceof Error ? err.message : String(err);
-  const name = err instanceof Error ? err.name : '';
-
-  if (err instanceof SafetyGateError) return raw;
-
-  if (name === 'NotFoundError' || raw.includes('No device selected')) {
-    return 'No apareció o no se eligió ningún Samsung compatible con ADB en la ventana USB. Esto ocurre si la «Depuración por USB» está apagada, el cable es solo de carga o falta el controlador Samsung/WinUSB en Windows.';
-  }
-  if (name === 'SecurityError' || raw.toLowerCase().includes('permissions policy')) {
-    return 'El navegador bloqueó WebUSB en este contexto embebido. Abre la app en una pestaña independiente (Chrome/Edge) o usa los scripts para Windows.';
-  }
-  if (
-    name === 'NetworkError' ||
-    name === 'InvalidStateError' ||
-    raw.toLowerCase().includes('claiminterface') ||
-    raw.toLowerCase().includes('unable to claim')
-  ) {
-    if (context === 'command') {
-      const detail = `${name ? `${name}: ` : ''}${raw}`.trim();
-      return `La transferencia USB se interrumpió o la sesión se cerró (cable flojo, pantalla bloqueada o error de E/S en la SD). Detalle técnico: ${detail}`;
-    }
-    return 'El puerto USB está ocupado por otro programa (por ejemplo, adb.exe abierto, Smart Switch o otra pestaña). Ciérralos y vuelve a intentar.';
-  }
-  if (raw.toLowerCase().includes('access denied')) {
-    return 'Acceso denegado al dispositivo USB. Verifica que instalaste Samsung Android USB Driver y que aceptaste «Permitir depuración por USB» en la pantalla del móvil.';
-  }
-  return `Error de conexión ADB: ${raw}`;
-}
-
-export interface RawUsbProbeResult {
-  found: boolean;
-  label: string;
-  vendorHex: string | null;
-  hasAdbInterface: boolean;
-  detail: string;
-}
-
-interface RawUsbAlt {
-  interfaceClass: number;
-  interfaceSubclass: number;
-  interfaceProtocol: number;
-}
-
-interface RawUsbDevice {
-  vendorId: number;
-  productName?: string;
-  manufacturerName?: string;
-  configurations: {
-    interfaces: {
-      alternates: RawUsbAlt[];
-    }[];
-  }[];
-}
-
-interface RawUsbManager {
-  requestDevice(options: { filters: Record<string, never>[] }): Promise<RawUsbDevice>;
-}
-
-export async function probeRawUsbDevice(): Promise<RawUsbProbeResult> {
-  const usb = (navigator as Navigator & { usb?: RawUsbManager }).usb;
-  if (!usb) {
-    return {
-      found: false,
-      label: 'WebUSB no disponible',
-      vendorHex: null,
-      hasAdbInterface: false,
-      detail: 'Abre esta herramienta en Google Chrome o Microsoft Edge.',
-    };
-  }
-
-  try {
-    const dev = await usb.requestDevice({ filters: [] });
-    const hasAdbInterface = dev.configurations.some((cfg) =>
-      cfg.interfaces.some((iface) =>
-        iface.alternates.some(
-          (alt) =>
-            alt.interfaceClass === 0xff &&
-            alt.interfaceSubclass === 0x42 &&
-            alt.interfaceProtocol === 0x01,
-        ),
-      ),
-    );
-    const vendorHex = `0x${dev.vendorId.toString(16).padStart(4, '0')}`;
-    const isSamsung = dev.vendorId === 0x04e8;
-    const label =
-      dev.productName ||
-      dev.manufacturerName ||
-      (isSamsung ? 'Teléfono Samsung' : 'Dispositivo USB');
-
-    if (hasAdbInterface) {
-      return {
-        found: true,
-        label,
-        vendorHex,
-        hasAdbInterface: true,
-        detail:
-          'Windows sí expone la interfaz ADB de este dispositivo. Vuelve a pulsar «Conectar por WebUSB» y elígelo. Si vuelve a fallar, instala o vincula el controlador WinUSB (por ejemplo, con Zadig) o usa los scripts locales para Windows.',
-      };
-    }
-
-    return {
-      found: true,
-      label,
-      vendorHex,
-      hasAdbInterface: false,
-      detail: isSamsung
-        ? 'Tu PC sí detecta el Samsung por el cable, pero no está mostrando la interfaz ADB. En el teléfono desbloquea la pantalla, activa Opciones de desarrollador → Depuración por USB, cambia el modo USB a Transferencia de archivos (MTP) y reconecta el cable.'
-        : 'Este dispositivo USB no expone interfaz ADB. Verifica si seleccionaste el Samsung o si está en modo de solo carga.',
-    };
-  } catch {
-    return {
-      found: false,
-      label: 'Ningún dispositivo seleccionado',
-      vendorHex: null,
-      hasAdbInterface: false,
-      detail:
-        'Si el Samsung ni siquiera apareció en la lista sin filtro, prueba otro cable USB de datos y otro puerto USB trasero de tu computadora.',
-    };
-  }
+export function formatAdbError(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 export class SamsungAdbSession {
-  private adb: Adb | null = null;
-  private pendingConnection: {
-    readable: { cancel: () => Promise<unknown> };
-    writable: { close: () => Promise<unknown> };
-  } | null = null;
-  private credentialStore = new AdbWebCredentialStore('ConsolaSamsungADB');
+  constructor(private readonly transport: AdbTransport) {}
 
-  get isConnected(): boolean {
-    return this.adb !== null;
-  }
-
-  async connect(
-    onStatusChange?: (state: 'connecting' | 'awaiting_auth') => void,
-    onDisconnect?: () => void,
-  ): Promise<void> {
-    const manager = AdbDaemonWebUsbDeviceManager.BROWSER;
-    if (!manager) {
-      throw new Error('WebUSB no está disponible en este navegador.');
-    }
-
-    onStatusChange?.('connecting');
-    const device = await manager.requestDevice();
-    if (!device) {
-      const cancelErr = new Error('No device selected');
-      cancelErr.name = 'NotFoundError';
-      throw cancelErr;
-    }
-
-    const connection = await device.connect();
-    this.pendingConnection = connection;
-    onStatusChange?.('awaiting_auth');
-
-    let transport: AdbDaemonTransport;
-    try {
-      transport = await AdbDaemonTransport.authenticate({
-        serial: device.serial,
-        connection,
-        credentialStore: this.credentialStore,
-      });
-    } finally {
-      if (this.pendingConnection === connection) {
-        this.pendingConnection = null;
-      }
-    }
-
-    this.adb = new Adb(transport);
-
-    transport.disconnected.then(() => {
-      if (this.adb?.transport === transport) {
-        this.adb = null;
-        onDisconnect?.();
-      }
-    });
-  }
-
-  async disconnect(): Promise<void> {
-    if (this.pendingConnection) {
-      const pending = this.pendingConnection;
-      this.pendingConnection = null;
-      try {
-        await pending.readable.cancel();
-      } catch {
-        // Ignore cancel errors if already closed.
-      }
-      try {
-        await pending.writable.close();
-      } catch {
-        // Ignore close errors if already closed.
-      }
-    }
-    if (!this.adb) return;
-    const current = this.adb;
-    this.adb = null;
-    try {
-      await current.close();
-    } catch {
-      // Ignore close errors when USB cable is already unplugged.
-    }
-  }
-
-  async runShell(command: string): Promise<ShellResult> {
-    if (!this.adb) {
-      throw new Error('No hay ningún teléfono conectado por WebUSB.');
-    }
-
-    const shellProtocol = this.adb.subprocess.shellProtocol;
-    if (shellProtocol?.isSupported) {
-      const res = await shellProtocol.spawnWaitText(command);
-      const combined = [res.stdout, res.stderr]
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .join('\n');
-      return { output: combined, exitCode: res.exitCode };
-    }
-
-    const output = await this.adb.subprocess.noneProtocol.spawnWaitText(command);
-    return { output: output.trim(), exitCode: 0 };
-  }
-
-  private async runShellExact(command: string): Promise<ShellResult> {
-    if (!this.adb) {
-      throw new Error('No hay ningún teléfono conectado por WebUSB.');
-    }
-    const shellProtocol = this.adb.subprocess.shellProtocol;
-    if (shellProtocol?.isSupported) {
-      const res = await shellProtocol.spawnWaitText([command]);
-      const combined = [res.stdout, res.stderr]
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .join('\n');
-      return { output: combined, exitCode: res.exitCode };
-    }
-    const output = await this.adb.subprocess.noneProtocol.spawnWaitText([command]);
-    return { output: output.trim(), exitCode: 0 };
+  runShell(command: string): Promise<ShellResult> {
+    return this.transport.shell(command);
   }
 
   async scanStorageAndWhatsApp(): Promise<StorageScanResult> {
     // Detect Phone & SD volumes
-    const storageListOut = (await this.safeShellExact('ls -1 /storage')).trim();
+    const storageListOut = (await this.safeShell('ls -1 /storage')).trim();
     const sdCandidates = storageListOut
       .split(/\r?\n/)
       .map((s) => s.trim())
       .filter((s) => /^[0-9A-F]{4}-[0-9A-F]{4}$/i.test(s));
     const sdCardPath = sdCandidates.length > 0 ? `/storage/${sdCandidates[0]}` : null;
 
-    const phoneDf = await this.safeShellExact('df -k /data');
+    const phoneDf = await this.safeShell('df -k /data');
     const phoneParsed = parseDataStorage(phoneDf);
     const phoneVolume: StorageVolumeInfo | null =
       phoneParsed.totalGb !== null &&
@@ -358,7 +65,7 @@ export class SamsungAdbSession {
 
     let sdVolume: StorageVolumeInfo | null = null;
     if (sdCardPath) {
-      const sdDf = await this.safeShellExact(`df -k ${shellQuote(sdCardPath)}`);
+      const sdDf = await this.safeShell(`df -k ${shellQuote(sdCardPath)}`);
       const sdParsed = parseDataStorage(sdDf);
       if (
         sdParsed.totalGb !== null &&
@@ -382,7 +89,7 @@ export class SamsungAdbSession {
     ];
     let whatsappBasePath: string | null = null;
     for (const candidate of waCandidates) {
-      const check = await this.safeShellExact(
+      const check = await this.safeShell(
         `[ -d ${shellQuote(candidate)} ] && echo OK`,
       );
       if (check.includes('OK')) {
@@ -472,15 +179,15 @@ export class SamsungAdbSession {
 
     const folders: StorageFolderStat[] = [];
     for (const spec of folderSpecs) {
-      const exists = await this.safeShellExact(
+      const exists = await this.safeShell(
         `[ -d ${shellQuote(spec.path)} ] && echo OK`,
       );
       if (!exists.includes('OK')) continue;
 
-      const duOut = await this.safeShellExact(
+      const duOut = await this.safeShell(
         `du -sk ${shellQuote(spec.path)} 2>/dev/null`,
       );
-      const countOut = await this.safeShellExact(
+      const countOut = await this.safeShell(
         `find ${shellQuote(spec.path)} -maxdepth 1 -type f 2>/dev/null | wc -l`,
       );
       const kbMatch = duOut.match(/^\s*(\d+)/);
@@ -509,7 +216,7 @@ export class SamsungAdbSession {
 
     const largestFiles: LargeMediaFile[] = [];
     for (const root of scanRoots) {
-      const out = await this.safeShellExact(
+      const out = await this.safeShell(
         `find ${shellQuote(root.path)} -maxdepth 1 -type f -size +2048k -exec ls -ln {} + 2>/dev/null`,
       );
       for (const line of out.split(/\r?\n/)) {
@@ -556,7 +263,7 @@ export class SamsungAdbSession {
         errors.push(`Ruta protegida omitida: ${p}`);
         continue;
       }
-      const res = await this.runShellExact(`rm -f ${shellQuote(p)}`);
+      const res = await this.runShell(`rm -f ${shellQuote(p)}`);
       if (res.exitCode === 0 && !res.output.toLowerCase().includes('permission denied')) {
         deleted += 1;
       } else {
@@ -571,7 +278,7 @@ export class SamsungAdbSession {
       return { output: 'Ruta protegida por seguridad.', exitCode: 1 };
     }
     // Only delete regular files inside that folder (depth 1) so subfolders like Sent stay intact unless targeted directly.
-    return this.runShellExact(
+    return this.runShell(
       `find ${shellQuote(path)} -maxdepth 1 -type f -delete`,
     );
   }
@@ -617,7 +324,7 @@ export class SamsungAdbSession {
 
     // Pre-check destination creation and write access (fails fast if SD is read-only or restricted)
     const probeFile = `${targetDir}/.adb_write_check`;
-    const probeRes = await this.runShellExact(
+    const probeRes = await this.runShell(
       `mkdir -p ${shellQuote(targetDir)} && touch ${shellQuote(probeFile)} && rm -f ${shellQuote(probeFile)} && echo WRITE_OK`,
     );
     if (!probeRes.output.includes('WRITE_OK')) {
@@ -634,7 +341,7 @@ export class SamsungAdbSession {
     }
 
     // List regular files at depth 1 (skipping .nomedia)
-    const listRes = await this.runShellExact(
+    const listRes = await this.runShell(
       `find ${shellQuote(sourcePath)} -maxdepth 1 -type f ! -name '.nomedia' 2>/dev/null`,
     );
     const files = listRes.output
@@ -683,7 +390,7 @@ export class SamsungAdbSession {
         `else echo "MOVED_SIZE_ERR:$ss:$ds"; fi; ` +
         `else echo "MOVED_CP_ERR:$err"; fi`;
 
-      const res = await this.runShellExact(cmd);
+      const res = await this.runShell(cmd);
       const lines = res.output
         .split(/\r?\n/)
         .map((l) => l.trim())
@@ -747,7 +454,7 @@ export class SamsungAdbSession {
 
     let sdCardPath = sdCardPathHint || null;
     if (!sdCardPath) {
-      const storageListOut = (await this.safeShellExact('ls -1 /storage')).trim();
+      const storageListOut = (await this.safeShell('ls -1 /storage')).trim();
       const sdCandidates = storageListOut
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -782,7 +489,7 @@ export class SamsungAdbSession {
     const sdId = sdCardPath.split('/').pop() || sdCardPath;
 
     // 1. Mount mode and filesystem type
-    const mountOut = await this.safeShellExact(`mount | grep -i ${shellQuote(sdId)}`);
+    const mountOut = await this.safeShell(`mount | grep -i ${shellQuote(sdId)}`);
     const mountLines = mountOut
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -816,16 +523,16 @@ export class SamsungAdbSession {
     let errorDetail: string | null = null;
 
     try {
-      await this.safeShellExact(
+      await this.safeShell(
         `dd if=/dev/urandom of=${qSrc} bs=65536 count=16 2>/dev/null || dd if=/dev/zero of=${qSrc} bs=65536 count=16 2>/dev/null`,
       );
-      const srcHashOut = await this.safeShellExact(
+      const srcHashOut = await this.safeShell(
         `md5sum ${qSrc} 2>/dev/null || sha256sum ${qSrc} 2>/dev/null`,
       );
       const srcHash = srcHashOut.trim().split(/\s+/)[0] || '';
 
       const wStart = performance.now();
-      const wRes = await this.runShellExact(`cp ${qSrc} ${qDst} 2>&1 && sync`);
+      const wRes = await this.runShell(`cp ${qSrc} ${qDst} 2>&1 && sync`);
       const wSec = Math.max((performance.now() - wStart) / 1000, 0.05);
 
       if (wRes.exitCode === 0 && !/permission denied|read-only|i\/o error|no space/i.test(wRes.output)) {
@@ -833,7 +540,7 @@ export class SamsungAdbSession {
         writeSpeedMbPs = Math.round((testSizeMb / wSec) * 10) / 10;
 
         const rStart = performance.now();
-        const dstHashOut = await this.safeShellExact(
+        const dstHashOut = await this.safeShell(
           `md5sum ${qDst} 2>/dev/null || sha256sum ${qDst} 2>/dev/null`,
         );
         const rSec = Math.max((performance.now() - rStart) / 1000, 0.05);
@@ -850,12 +557,12 @@ export class SamsungAdbSession {
         errorDetail = wRes.output || 'Falló la escritura de prueba en la tarjeta microSD.';
       }
 
-      const rmRes = await this.runShellExact(`rm -f ${qDst} 2>&1`);
+      const rmRes = await this.runShell(`rm -f ${qDst} 2>&1`);
       deleteOk = rmRes.exitCode === 0 && !rmRes.output.toLowerCase().includes('error');
     } catch (err) {
-      errorDetail = formatAdbError(err, 'command');
+      errorDetail = formatAdbError(err);
     } finally {
-      await this.safeShellExact(`rm -f ${qSrc} ${qDst} 2>/dev/null`);
+      await this.safeShell(`rm -f ${qSrc} ${qDst} 2>/dev/null`);
     }
 
     // 3. Check leftover backup folders on SD card
@@ -867,10 +574,10 @@ export class SamsungAdbSession {
     const leftoverBackups: { name: string; sizeMb: number; fileCount: number }[] = [];
     for (const name of backupNames) {
       const full = `${sdCardPath}/${name}`;
-      const exists = await this.safeShellExact(`[ -d ${shellQuote(full)} ] && echo OK`);
+      const exists = await this.safeShell(`[ -d ${shellQuote(full)} ] && echo OK`);
       if (!exists.includes('OK')) continue;
-      const duOut = await this.safeShellExact(`du -sk ${shellQuote(full)} 2>/dev/null`);
-      const countOut = await this.safeShellExact(
+      const duOut = await this.safeShell(`du -sk ${shellQuote(full)} 2>/dev/null`);
+      const countOut = await this.safeShell(
         `find ${shellQuote(full)} -type f 2>/dev/null | wc -l`,
       );
       const kbMatch = duOut.match(/^\s*(\d+)/);
@@ -886,7 +593,7 @@ export class SamsungAdbSession {
     // 4. Inspect recent kernel/logcat storage errors (best effort without root)
     const errRegex =
       /i\/o error|read-only file system|remounting filesystem|fat-fs|exfat.*err|mmcblk.*error|corrupt|sd card removed/i;
-    const logOut = await this.safeShellExact(
+    const logOut = await this.safeShell(
       `logcat -d -t 250 2>/dev/null | grep -iE 'i/o error|read-only file system|fat-fs|exfat|mmcblk|corrupt|vold' | tail -n 12`,
     );
     const kernelIssues = logOut
@@ -967,7 +674,7 @@ export class SamsungAdbSession {
     const ram = parseMemInfo(memRaw);
 
     return {
-      serial: this.adb?.serial ?? 'Desconocido',
+      serial: this.transport.serial,
       manufacturer: manufacturer || 'Samsung',
       brand: brand || 'samsung',
       model: model || 'Modelo Samsung',
@@ -1059,7 +766,7 @@ export class SamsungAdbSession {
   }
 
   async readSdVolume(): Promise<StorageVolumeInfo | null> {
-    const storageListOut = (await this.safeShellExact('ls -1 /storage')).trim();
+    const storageListOut = (await this.safeShell('ls -1 /storage')).trim();
     const sdCandidates = storageListOut
       .split(/\r?\n/)
       .map((s) => s.trim())
@@ -1067,7 +774,7 @@ export class SamsungAdbSession {
     const sdCardPath = sdCandidates.length > 0 ? `/storage/${sdCandidates[0]}` : null;
     if (!sdCardPath) return null;
 
-    const sdDf = await this.safeShellExact(`df -k ${shellQuote(sdCardPath)}`);
+    const sdDf = await this.safeShell(`df -k ${shellQuote(sdCardPath)}`);
     const sdParsed = parseDataStorage(sdDf);
     if (
       sdParsed.totalGb === null ||
@@ -1086,7 +793,7 @@ export class SamsungAdbSession {
   }
 
   async readAppDiskStats(): Promise<AppDiskStatsResult> {
-    const raw = await this.safeShellExact('dumpsys diskstats');
+    const raw = await this.safeShell('dumpsys diskstats');
     const pkgMatch = raw.match(/Package Names:\s*(\[[^\]]*\])/);
     const appMatch = raw.match(/App Sizes:\s*(\[[^\]]*\])/);
     const dataMatch = raw.match(/App Data Sizes:\s*(\[[^\]]*\])/);
@@ -1168,16 +875,18 @@ export class SamsungAdbSession {
 
   async openAppStorageSettings(packageId: string): Promise<ShellResult> {
     const safeId = packageId.replace(/[^a-zA-Z0-9._]/g, '');
-    return this.runShellExact(
+    return this.runShell(
       `am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:${safeId}`,
     );
   }
 
   async readRootDiagnostics(): Promise<RootDiagnosticsResult> {
-    const checkedAt = new Date().toLocaleTimeString('es-ES', {
+    const checkedAt = new Date().toLocaleString('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit',
     });
 
     const [
@@ -1212,12 +921,12 @@ export class SamsungAdbSession {
       this.safeProp('ro.treble.enabled'),
       this.safeProp('ro.vndk.version'),
       this.safeProp('sys.oem_unlock_allowed'),
-      this.safeShellExact('which su 2>/dev/null || ls /system/xbin/su /system/bin/su 2>/dev/null'),
-      this.safeShellExact('pm list features 2>/dev/null'),
+      this.safeShell('which su 2>/dev/null || ls /system/xbin/su /system/bin/su 2>/dev/null; echo SU_CHECKED'),
+      this.safeShell('pm list features 2>/dev/null'),
       this.safeShell('dumpsys battery'),
       this.safeShell('df -k /data'),
       this.safeShell('cat /proc/meminfo'),
-      this.safeShellExact('ls -1 /storage 2>/dev/null'),
+      this.safeShell('ls -1 /storage 2>/dev/null'),
     ]);
 
     const battery = parseBatteryInfo(batteryRaw);
@@ -1234,6 +943,8 @@ export class SamsungAdbSession {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .find((l) => l.endsWith('/su'));
+
+    const sdVolume = sdCardPath ? await this.readSdVolume() : null;
 
     const featuresLower = featuresOut.toLowerCase();
     const hasUsbHostFeature = featuresOut
@@ -1257,6 +968,7 @@ export class SamsungAdbSession {
     const isExynos = `${board} ${platform}`.toLowerCase().includes('exynos');
 
     return {
+      serial: this.transport.serial,
       checkedAt,
       model: model || 'Samsung',
       deviceCode: deviceCode || '',
@@ -1269,7 +981,7 @@ export class SamsungAdbSession {
       verifiedBootState: verifiedBootRaw || 'No reportado (verificar en Download Mode)',
       trebleEnabled,
       vndkVersion: vndkRaw || null,
-      rootDetected: Boolean(cleanSu),
+      rootDetected: suOut.includes('SU_CHECKED') ? Boolean(cleanSu) : null,
       suPath: cleanSu || null,
       oemUnlockProp: oemUnlockRaw || null,
       bluetoothA2dpCodecs: isExynos
@@ -1284,7 +996,11 @@ export class SamsungAdbSession {
       ramAvailableMb: ram.availableMb,
       storageFreeGb: storage.freeGb,
       storageTotalGb: storage.totalGb,
+      // /storage siempre contiene al menos «emulated» y «self».
+      sdCardChecked: /emulated|self/.test(storageListOut),
       sdCardPath,
+      sdFreeGb: sdVolume?.freeGb ?? null,
+      sdTotalGb: sdVolume?.totalGb ?? null,
       isReference: false,
     };
   }
@@ -1292,14 +1008,6 @@ export class SamsungAdbSession {
   async rebootToMode(mode: 'download' | 'recovery'): Promise<ShellResult> {
     await this.assertBatteryAllowsReboot();
     return this.runShell(`reboot ${mode}`);
-  }
-
-  /** Consola libre: cualquier orden de reinicio pasa por la misma compuerta de batería. */
-  async runConsoleCommand(command: string): Promise<ShellResult> {
-    if (isRebootCommand(command)) {
-      await this.assertBatteryAllowsReboot();
-    }
-    return this.runShell(command);
   }
 
   /** Lee la batería en el momento; nunca se fía de un diagnóstico guardado. */
@@ -1310,31 +1018,13 @@ export class SamsungAdbSession {
   }
 
   private async safeProp(key: string): Promise<string> {
-    if (!this.adb) return '';
-    try {
-      const val = await this.adb.getProp(key);
-      return val.trim();
-    } catch {
-      return '';
-    }
+    const res = await this.runShell(`getprop ${key}`);
+    return res.exitCode === 0 ? res.output.trim() : '';
   }
 
+  /** Los fallos de conexión se propagan: nunca se confunden con «no hay dato». */
   private async safeShell(command: string): Promise<string> {
-    try {
-      const res = await this.runShell(command);
-      return res.output;
-    } catch {
-      return '';
-    }
-  }
-
-  private async safeShellExact(command: string): Promise<string> {
-    try {
-      const res = await this.runShellExact(command);
-      return res.output;
-    } catch {
-      return '';
-    }
+    return (await this.runShell(command)).output;
   }
 }
 

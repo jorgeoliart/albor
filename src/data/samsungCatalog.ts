@@ -53,7 +53,7 @@ export const USB_DIAGNOSTIC_STEPS: UsbCheckStep[] = [
   {
     id: 'developer-options',
     title: 'Activar Opciones de desarrollador',
-    problemSolved: 'Necesario para habilitar ADB (WebUSB o scripts locales)',
+    problemSolved: 'Necesario para habilitar ADB (Albor o scripts locales)',
     instructions:
       'En el Samsung ve a Ajustes → Acerca del teléfono → Información de software. Pulsa 7 veces seguidas sobre «Número de compilación» hasta ver el mensaje «Se activó el modo de desarrollador».',
     tip: 'Es posible que te pida tu PIN de desbloqueo para confirmar.',
@@ -63,7 +63,7 @@ export const USB_DIAGNOSTIC_STEPS: UsbCheckStep[] = [
     title: 'Activar Depuración USB y autorizar la computadora',
     problemSolved: 'Permite leer el modelo real, desinstalar bloatware y optimizar el sistema',
     instructions:
-      'Regresa a Ajustes → Opciones de desarrollador (al final de la lista) y activa «Depuración por USB». Al conectar por WebUSB o ejecutar el script, marca «Permitir siempre desde esta computadora» y toca Aceptar.',
+      'Regresa a Ajustes → Opciones de desarrollador (al final de la lista) y activa «Depuración por USB». Al conectar con Albor o ejecutar el script, marca «Permitir siempre desde esta computadora» y toca Aceptar.',
     tip: 'Si no aparece el aviso de autorización, usa «Revocar autorizaciones de depuración por USB» y vuelve a enchufar el cable.',
   },
 ];

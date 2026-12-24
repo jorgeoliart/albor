@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -6,26 +5,19 @@ import {
   FileCode2,
   RefreshCw,
   RotateCcw,
-  Search,
   Usb,
 } from 'lucide-react';
 import { USB_DIAGNOSTIC_STEPS } from '../data/samsungCatalog';
-import {
-  probeRawUsbDevice,
-  type RawUsbProbeResult,
-} from '../services/adbClient';
 import type {
   ActiveView,
   ConnectionState,
   DeviceProfile,
-  WebUsbSupportInfo,
 } from '../types';
 
 interface UsbGuideViewProps {
   connectionState: ConnectionState;
   connectionError: string | null;
   deviceProfile: DeviceProfile | null;
-  webUsbSupport: WebUsbSupportInfo;
   checkedSteps: string[];
   onToggleStep: (id: string) => void;
   onResetChecklist: () => void;
@@ -39,7 +31,6 @@ export function UsbGuideView({
   connectionState,
   connectionError,
   deviceProfile,
-  webUsbSupport,
   checkedSteps,
   onToggleStep,
   onResetChecklist,
@@ -48,19 +39,6 @@ export function UsbGuideView({
   onNavigate,
   onCopyText,
 }: UsbGuideViewProps) {
-  const [probeResult, setProbeResult] = useState<RawUsbProbeResult | null>(null);
-  const [probing, setProbing] = useState(false);
-
-  const handleProbeUsb = async () => {
-    setProbing(true);
-    try {
-      const result = await probeRawUsbDevice();
-      setProbeResult(result);
-    } finally {
-      setProbing(false);
-    }
-  };
-
   const isConnected = connectionState === 'connected' && deviceProfile !== null;
   const completedCount = checkedSteps.length;
   const totalSteps = USB_DIAGNOSTIC_STEPS.length;
@@ -80,7 +58,7 @@ export function UsbGuideView({
             <p className="mt-1 text-[14px] text-[var(--nv-ink-secondary)]">
               {isConnected
                 ? `Conectado a las ${deviceProfile.connectedAt} · Serie ${deviceProfile.serial}`
-                : 'Soluciona por qué el Explorador de Windows aparece vacío y decide si administrarás el equipo por WebUSB o con scripts locales.'}
+                : 'Soluciona por qué el Explorador de Windows aparece vacío y decide si administrarás el equipo desde Albor o con scripts locales.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -115,7 +93,6 @@ export function UsbGuideView({
                 <button
                   type="button"
                   disabled={
-                    !webUsbSupport.supported ||
                     connectionState === 'connecting' ||
                     connectionState === 'awaiting_auth'
                   }
@@ -126,8 +103,8 @@ export function UsbGuideView({
                   {connectionState === 'awaiting_auth'
                     ? 'Autoriza en el Samsung...'
                     : connectionState === 'connecting'
-                      ? 'Abriendo selector USB...'
-                      : 'Conectar por WebUSB'}
+                      ? 'Buscando teléfono...'
+                      : 'Conectar USB'}
                 </button>
               </>
             )}
@@ -198,22 +175,14 @@ export function UsbGuideView({
               <div className="border border-[var(--nv-border)] bg-[var(--nv-bg)] rounded-md p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13.5px] font-medium text-[var(--nv-ink)]">
-                    1. WebUSB directo desde el navegador
+                    1. Lectura directa con adb
                   </span>
-                  <span
-                    className={`text-[12px] font-medium ${
-                      webUsbSupport.supported
-                        ? 'text-[var(--nv-ok)]'
-                        : 'text-[var(--nv-copper)]'
-                    }`}
-                  >
-                    {webUsbSupport.supported ? 'Disponible' : 'Restringido aquí'}
+                  <span className="text-[12px] font-medium text-[var(--nv-copper-text)]">
+                    Solo lectura
                   </span>
                 </div>
                 <p className="mt-2 text-[13px] leading-relaxed text-[var(--nv-ink-secondary)]">
-                  {webUsbSupport.supported
-                    ? 'Tu navegador permite conectar el Samsung por cable USB sin instalar nada en Windows. Al pulsar «Conectar por WebUSB» acepta la ventana del teléfono.'
-                    : webUsbSupport.reason}
+                  Albor usa la herramienta oficial de Google desde esta PC. Conecta el cable, pulsa «Conectar USB» y acepta el aviso en la pantalla del teléfono.
                 </p>
               </div>
 
@@ -244,47 +213,9 @@ export function UsbGuideView({
             )}
 
             {connectionError && (
-              <div className="space-y-3 rounded-md border border-[var(--nv-accent)]/40 bg-[var(--nv-accent)]/10 p-4 text-[13px] text-[var(--nv-accent)]">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nv-accent)]" />
-                  <div className="space-y-2 flex-1">
-                    <p>{connectionError}</p>
-                    <p className="text-[12.5px] text-[var(--nv-ink)]/80">
-                      Si la ventana del navegador salió vacía, puedes comprobar en un segundo si tu PC ve el cable del Samsung aunque todavía no tenga ADB activo:
-                    </p>
-                    {webUsbSupport.supported && (
-                      <button
-                        type="button"
-                        disabled={probing}
-                        onClick={handleProbeUsb}
-                        className="inline-flex items-center gap-2 rounded-md border border-[var(--nv-line-soft)] bg-[var(--nv-surface)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--nv-ink)] hover:bg-[var(--nv-elevated)] transition-colors disabled:opacity-50 whitespace-nowrap"
-                      >
-                        <Search className="h-3.5 w-3.5" />
-                        {probing
-                          ? 'Escaneando USB...'
-                          : 'Probar detección USB sin filtro ADB'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {probeResult && (
-              <div
-                className={`rounded-md border p-4 text-[13px] space-y-1 ${
-                  probeResult.hasAdbInterface
-                    ? 'border-[var(--nv-ok)]/40 bg-[var(--nv-ok)]/10 text-[var(--nv-ok)]'
-                    : 'border-[var(--nv-copper)]/40 bg-[var(--nv-copper)]/10 text-[var(--nv-copper-text)]'
-                }`}
-              >
-                <div className="font-medium">
-                  Resultado del escaneo USB: {probeResult.label}
-                  {probeResult.vendorHex ? ` (${probeResult.vendorHex})` : ''}
-                </div>
-                <p className="text-[12.5px] leading-relaxed opacity-90">
-                  {probeResult.detail}
-                </p>
+              <div className="flex items-start gap-3 rounded-md border border-[var(--nv-accent)]/40 bg-[var(--nv-accent)]/10 p-4 text-[13px] text-[var(--nv-accent)]">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--nv-accent)]" />
+                <p>{connectionError}</p>
               </div>
             )}
           </div>

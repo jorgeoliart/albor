@@ -190,13 +190,13 @@ export function PerformanceView({
                   className="inline-flex items-center gap-1.5 rounded-md bg-[var(--nv-accent)] px-4 py-2 text-[12.5px] font-medium text-[var(--nv-btn-text)] hover:bg-[var(--nv-accent-shadow)] disabled:opacity-45 whitespace-nowrap"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  {runningAction === 'scales' ? 'Aplicando...' : 'Aplicar por WebUSB'}
+                  {runningAction === 'scales' ? 'Aplicando...' : 'Aplicar en el teléfono'}
                 </button>
               </>
             )}
             {!isConnected && (
               <span className="text-[12.5px] text-[var(--nv-ink-secondary)]">
-                Conecta por WebUSB para aplicar en vivo o descarga el script.
+                Conecta el Samsung para aplicar en vivo o descarga el script.
               </span>
             )}
           </div>
@@ -244,7 +244,7 @@ export function PerformanceView({
                 ? 'Limpiando caché...'
                 : isConnected
                   ? 'Ejecutar limpieza de caché'
-                  : 'Requiere conexión WebUSB'}
+                  : 'Requiere el teléfono conectado'}
             </button>
           </div>
         </div>
@@ -288,7 +288,7 @@ export function PerformanceView({
                 ? 'Optimizando (no desconectes)...'
                 : isConnected
                   ? 'Ejecutar optimización ART'
-                  : 'Requiere conexión WebUSB'}
+                  : 'Requiere el teléfono conectado'}
             </button>
           </div>
         </div>

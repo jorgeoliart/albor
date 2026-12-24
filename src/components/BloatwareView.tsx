@@ -137,7 +137,7 @@ export function BloatwareView({
           <p className="mt-1 text-[13.5px] text-[var(--nv-ink-secondary)]">
             {isConnected
               ? 'Mostrando el estado real cruzado con los paquetes instalados en tu Samsung.'
-              : 'Modo catálogo local: selecciona los paquetes que quieres quitar para generar tu script o ejecútalos al conectar por WebUSB.'}
+              : 'Modo catálogo local: selecciona los paquetes que quieres quitar para generar tu script o ejecútalos al conectar el teléfono.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">

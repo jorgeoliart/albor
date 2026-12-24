@@ -20,11 +20,8 @@ import {
   SAMSUNG_BLOATWARE_CATALOG,
   isCriticalPackageId,
 } from './data/samsungCatalog';
-import {
-  SamsungAdbSession,
-  detectWebUsbSupport,
-  formatAdbError,
-} from './services/adbClient';
+import { formatAdbError } from './services/adbClient';
+import { LocalAdbSession, LocalApiError } from './services/localSession';
 import type {
   ActiveView,
   AppDiskStatsResult,
@@ -63,7 +60,7 @@ const STORAGE_KEYS = {
   perf: 'samsung_adb_perf_v1',
   history: 'samsung_adb_history_v1',
   snapshots: 'samsung_adb_snapshots_v1',
-  rootDiag: 'samsung_adb_root_diag_v1',
+  rootDiag: 'samsung_adb_root_diag_v2',
   transformSteps: 'samsung_adb_transform_steps_v1',
   transformRole: 'samsung_adb_transform_role_v1',
   audioPath: 'samsung_adb_audio_path_v1',
@@ -130,12 +127,10 @@ function formatDiscoveredPackageName(id: string): string {
 }
 
 export default function App() {
-  const adbRef = useRef<SamsungAdbSession | null>(null);
+  const adbRef = useRef<LocalAdbSession | null>(null);
   if (!adbRef.current) {
-    adbRef.current = new SamsungAdbSession();
+    adbRef.current = new LocalAdbSession();
   }
-
-  const webUsbSupport = useMemo(() => detectWebUsbSupport(), []);
 
   const [activeView, setActiveView] = useState<ActiveView>('transform');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -233,6 +228,16 @@ export default function App() {
       setToast(null);
     }, 3200);
   }, []);
+
+  /** Avisa y devuelve true mientras el servidor local no ofrezca acciones de escritura. */
+  const blockedByReadOnly = useCallback((): boolean => {
+    if (adbRef.current?.canWrite) return false;
+    showToast(
+      'Modo solo lectura',
+      'Albor todavía no ejecuta cambios en el teléfono. Los scripts de Windows siguen disponibles.',
+    );
+    return true;
+  }, [showToast]);
 
   useEffect(() => {
     try {
@@ -541,21 +546,25 @@ export default function App() {
       setDevicePackageStates(states);
       setThirdPartyPackages(thirdParty);
       appendLog({
-        command: 'adb connect (WebUSB)',
+        command: 'conexión adb',
         output: `Conectado a ${profile.manufacturer} ${profile.model} (Android ${profile.androidVersion}, API ${profile.sdkLevel}). ${states.size} paquetes leídos (${thirdParty.size} de usuario).`,
         status: 'ok',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Samsung conectado', `${profile.model} · Android ${profile.androidVersion}`);
+      setRootDiagnostics(await session.readRootDiagnostics());
     } catch (err) {
       const msg = formatAdbError(err);
+      if (err instanceof LocalApiError && err.code === 'CANCELLED') return;
+      await session.disconnect();
+      setDeviceProfile(null);
       setConnectionState('error');
       setConnectionError(msg);
       appendLog({
-        command: 'adb connect (WebUSB)',
+        command: 'conexión adb',
         output: msg,
         status: 'error',
-        source: 'webusb',
+        source: 'adb',
       });
     }
   }, [appendLog, showToast]);
@@ -575,7 +584,7 @@ export default function App() {
     setAppDiskStats(null);
     appendLog({
       command: 'desconectar',
-      output: 'Sesión WebUSB cerrada.',
+      output: 'Sesión cerrada.',
       status: 'info',
       source: 'system',
     });
@@ -598,7 +607,7 @@ export default function App() {
         command: 'dumpsys diskstats',
         output: `${result.stats.length} paquetes medidos · Total ${totalMb} MB · Caché ${cacheMb} MB.`,
         status: result.stats.length > 0 ? 'ok' : 'info',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Análisis por app completado');
     } catch (err) {
@@ -611,14 +620,14 @@ export default function App() {
   const handleOpenAppInPhone = useCallback(
     async (packageId: string, name: string) => {
       const session = adbRef.current;
-      if (!session || !session.isConnected) return;
+      if (!session || !session.isConnected || blockedByReadOnly()) return;
       try {
         await session.openAppStorageSettings(packageId);
         appendLog({
           command: `abrir ajustes de ${packageId}`,
           output: 'Pantalla de información de la app abierta en el Samsung.',
           status: 'ok',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast(
           `Abierto en tu Samsung: ${name}`,
@@ -691,7 +700,7 @@ export default function App() {
           command: 'instantánea guardada',
           output: `«${label}» · Phone libre: ${snapshot.phoneFreeGb ?? '-'} GB · RAM libre: ${snapshot.ramAvailableMb ?? '-'} MB · Caché: ${snapshot.totalCacheMb ?? '-'} MB.`,
           status: 'ok',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast('Instantánea guardada', label);
       } catch (err) {
@@ -714,11 +723,11 @@ export default function App() {
         command: 'escaneo WhatsApp y almacenamiento',
         output: `${result.folders.length} carpetas analizadas · ${result.largestFiles.length} archivo(s) > 2 MB encontrados${result.sdCardPath ? ` · SD: ${result.sdCardPath}` : ' · Sin tarjeta SD detectada'}.`,
         status: 'ok',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Escaneo completado');
     } catch (err) {
-      showToast('Error al escanear espacio', formatAdbError(err, 'command'));
+      showToast('Error al escanear espacio', formatAdbError(err));
     } finally {
       setScanningStorage(false);
     }
@@ -726,7 +735,7 @@ export default function App() {
 
   const handleDiagnoseSd = useCallback(async () => {
     const session = adbRef.current;
-    if (!session || !session.isConnected) return;
+    if (!session || !session.isConnected || blockedByReadOnly()) return;
     setDiagnosingSd(true);
     try {
       const diag = await session.diagnoseSdCard(storageScan?.sdCardPath);
@@ -735,7 +744,7 @@ export default function App() {
         command: 'diagnóstico microSD y USB',
         output: `${diag.verdict.toUpperCase()} · mount=${diag.mountMode} (${diag.fsType ?? 'n/d'}) · usb=${diag.usbState ?? 'n/d'} · write=${diag.writeOk} verify=${diag.readVerifyOk} delete=${diag.deleteOk}${diag.errorDetail ? ` · ${diag.errorDetail}` : ''}`,
         status: diag.verdict === 'healthy' ? 'ok' : 'error',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast(
         diag.verdict === 'healthy'
@@ -746,7 +755,7 @@ export default function App() {
         diag.summary,
       );
     } catch (err) {
-      showToast('Error al diagnosticar microSD', formatAdbError(err, 'command'));
+      showToast('Error al diagnosticar microSD', formatAdbError(err));
     } finally {
       setDiagnosingSd(false);
     }
@@ -755,7 +764,7 @@ export default function App() {
   const handleEmptyFolder = useCallback(
     async (folder: StorageFolderStat) => {
       const session = adbRef.current;
-      if (!session || !session.isConnected) return;
+      if (!session || !session.isConnected || blockedByReadOnly()) return;
       setBusyStorageAction(folder.id);
       try {
         const res = await session.emptyMediaFolder(folder.path);
@@ -764,12 +773,12 @@ export default function App() {
           command: `vaciar ${folder.path}`,
           output: res.output || (ok ? 'Carpeta vaciada.' : 'Error'),
           status: ok ? 'ok' : 'error',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast(ok ? `${folder.label} vaciada` : 'No se pudo vaciar');
         if (ok) await handleScanStorage();
       } catch (err) {
-        showToast('Error al vaciar carpeta', formatAdbError(err, 'command'));
+        showToast('Error al vaciar carpeta', formatAdbError(err));
       } finally {
         setBusyStorageAction(null);
       }
@@ -781,6 +790,7 @@ export default function App() {
     async (folder: StorageFolderStat) => {
       const session = adbRef.current;
       if (!session || !session.isConnected || !storageScan?.sdCardPath) return;
+      if (blockedByReadOnly()) return;
 
       const sdFreeMb = storageScan.sdVolume
         ? storageScan.sdVolume.freeGb * 1024
@@ -830,7 +840,7 @@ export default function App() {
           command: `mover ${folder.path} → SD`,
           output: result.error ? `${summary}\n${result.error}` : summary,
           status: result.error ? 'error' : 'ok',
-          source: 'webusb',
+          source: 'adb',
         });
 
         if (result.error) {
@@ -857,13 +867,13 @@ export default function App() {
           await handleScanStorage();
         }
       } catch (err) {
-        const msg = formatAdbError(err, 'command');
+        const msg = formatAdbError(err);
         setStorageMoveError(msg);
         appendLog({
           command: `mover ${folder.path} → SD`,
           output: msg,
           status: 'error',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast('Error al mover a SD', msg);
       } finally {
@@ -877,7 +887,7 @@ export default function App() {
   const handleDeleteSelectedFiles = useCallback(
     async (paths: string[]) => {
       const session = adbRef.current;
-      if (!session || !session.isConnected) return;
+      if (!session || !session.isConnected || blockedByReadOnly()) return;
       setBusyStorageAction('files');
       try {
         const { deleted, errors } = await session.deleteMediaFiles(paths);
@@ -888,12 +898,12 @@ export default function App() {
               ? `Borrados: ${deleted}. Errores:\n${errors.join('\n')}`
               : `${deleted} archivo(s) eliminados.`,
           status: errors.length > 0 ? 'error' : 'ok',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast(`${deleted} de ${paths.length} archivo(s) borrados`);
         await handleScanStorage();
       } catch (err) {
-        showToast('Error al borrar archivos', formatAdbError(err, 'command'));
+        showToast('Error al borrar archivos', formatAdbError(err));
       } finally {
         setBusyStorageAction(null);
       }
@@ -938,7 +948,7 @@ export default function App() {
           command: `adb shell ${cmd}`,
           output: res.output || (success ? 'Success' : 'Sin salida'),
           status: success ? 'ok' : 'error',
-          source: 'webusb',
+          source: 'adb',
         });
 
         appendHistory({
@@ -950,7 +960,7 @@ export default function App() {
             action === 'restore'
               ? undefined
               : buildRestoreCommand(pkg.id, action),
-          source: 'webusb',
+          source: 'adb',
           success,
           note: res.output || undefined,
         });
@@ -976,7 +986,7 @@ export default function App() {
           command: `adb shell ${cmd}`,
           output: msg,
           status: 'error',
-          source: 'webusb',
+          source: 'adb',
         });
         return false;
       }
@@ -1002,6 +1012,7 @@ export default function App() {
 
   const handleRunSinglePackage = useCallback(
     async (pkg: MergedPackage, action: 'uninstall' | 'disable' | 'restore') => {
+      if (blockedByReadOnly()) return;
       setRunningLive(true);
       const ok = await executePackageCommand(pkg, action);
       setRunningLive(false);
@@ -1063,7 +1074,7 @@ export default function App() {
         command: `adb shell ${cmd}`,
         output: res.output || (success ? 'Success' : 'Sin salida'),
         status: success ? 'ok' : 'error',
-        source: 'webusb',
+        source: 'adb',
       });
 
       appendHistory({
@@ -1074,7 +1085,7 @@ export default function App() {
         restoreCommand: isClearData
           ? undefined
           : `cmd package install-existing ${req.pkg.id}`,
-        source: 'webusb',
+        source: 'adb',
         success,
         note: res.output || undefined,
       });
@@ -1117,6 +1128,7 @@ export default function App() {
 
   const handleRestoreHistoryEntry = useCallback(
     async (entry: HistoryEntry) => {
+      if (blockedByReadOnly()) return;
       setRunningLive(true);
       const ok = await executePackageCommand(
         { id: entry.packageId, name: entry.packageName },
@@ -1147,7 +1159,7 @@ export default function App() {
         command: 'settings get global *_animation_scale',
         output: `Ventana: ${scales.window}x · Transición: ${scales.transition}x · Animador: ${scales.animator}x`,
         status: 'ok',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Escalas actuales leídas del Samsung');
     } catch (err) {
@@ -1160,7 +1172,7 @@ export default function App() {
   const applyScaleValues = useCallback(
     async (w: string, t: string, a: string, label: string) => {
       const session = adbRef.current;
-      if (!session || !session.isConnected) return;
+      if (!session || !session.isConnected || blockedByReadOnly()) return;
       setRunningPerfAction('scales');
       try {
         const cmds = [
@@ -1174,7 +1186,7 @@ export default function App() {
             command: `adb shell ${cmd}`,
             output: res.output || 'OK',
             status: res.exitCode === 0 ? 'ok' : 'error',
-            source: 'webusb',
+            source: 'adb',
           });
         }
         appendHistory({
@@ -1182,7 +1194,7 @@ export default function App() {
           packageName: label,
           action: 'setting',
           command: cmds.join(' && '),
-          source: 'webusb',
+          source: 'adb',
           success: true,
         });
         showToast(label, `Ventana ${w}x · Transición ${t}x · Animador ${a}x`);
@@ -1198,7 +1210,7 @@ export default function App() {
   const handleTrimCache = useCallback(
     async (refreshDiskStats = false) => {
       const session = adbRef.current;
-      if (!session || !session.isConnected) return;
+      if (!session || !session.isConnected || blockedByReadOnly()) return;
       setRunningPerfAction('trim');
       const cmd = 'pm trim-caches 999G';
       try {
@@ -1207,7 +1219,7 @@ export default function App() {
           command: `adb shell ${cmd}`,
           output: res.output || 'Caché liberada.',
           status: res.exitCode === 0 ? 'ok' : 'error',
-          source: 'webusb',
+          source: 'adb',
         });
         if (refreshDiskStats) {
           const beforeMb = appDiskStats
@@ -1241,7 +1253,7 @@ export default function App() {
 
   const handleRunDexopt = useCallback(async () => {
     const session = adbRef.current;
-    if (!session || !session.isConnected) return;
+    if (!session || !session.isConnected || blockedByReadOnly()) return;
     setRunningPerfAction('dexopt');
     const cmd = 'cmd package bg-dexopt-job';
     try {
@@ -1250,7 +1262,7 @@ export default function App() {
         command: `adb shell ${cmd}`,
         output: res.output || 'Optimización ART completada.',
         status: res.exitCode === 0 ? 'ok' : 'error',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Optimización ART finalizada');
     } catch (err) {
@@ -1271,14 +1283,14 @@ export default function App() {
           command: `adb shell ${command}`,
           output: res.output || '(sin salida)',
           status: res.exitCode === 0 ? 'ok' : 'error',
-          source: 'webusb',
+          source: 'adb',
         });
       } catch (err) {
         appendLog({
           command: `adb shell ${command}`,
           output: formatAdbError(err),
           status: 'error',
-          source: 'webusb',
+          source: 'adb',
         });
       } finally {
         setRunningShell(false);
@@ -1347,16 +1359,16 @@ export default function App() {
         command: 'Diagnóstico Root (solo lectura)',
         output: `Modelo: ${result.model} · SoC: ${result.platform} · Bootloader: ${result.bootloader} · Treble: ${result.trebleEnabled ? 'Sí' : 'No/ND'} · Batería: ${result.batteryLevel ?? 'ND'}%`,
         status: 'ok',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('Diagnóstico actualizado', `${result.model} · ${result.batteryLevel ?? '—'} % batería`);
     } catch (err) {
-      const msg = formatAdbError(err, 'command');
+      const msg = formatAdbError(err);
       appendLog({
         command: 'Diagnóstico Root',
         output: msg,
         status: 'error',
-        source: 'webusb',
+        source: 'adb',
       });
       showToast('No se pudo leer el equipo', msg);
     } finally {
@@ -1370,32 +1382,33 @@ export default function App() {
         showToast('Sin dispositivo conectado');
         return;
       }
+      if (blockedByReadOnly()) return;
       try {
         await adbRef.current.rebootToMode(mode);
         appendLog({
           command: `adb reboot ${mode}`,
           output: `Orden enviada para reiniciar a ${mode === 'download' ? 'Download Mode' : 'Recovery'}.`,
           status: 'ok',
-          source: 'webusb',
+          source: 'adb',
         });
         appendHistory({
           packageId: `reboot.${mode}`,
           packageName: mode === 'download' ? 'Download Mode' : 'Recovery',
           action: 'setting',
           command: `adb reboot ${mode}`,
-          source: 'webusb',
+          source: 'adb',
           success: true,
         });
         showToast(
           `Reiniciando a ${mode === 'download' ? 'Download Mode' : 'Recovery'}`,
         );
       } catch (err) {
-        const msg = formatAdbError(err, 'command');
+        const msg = formatAdbError(err);
         appendLog({
           command: `adb reboot ${mode}`,
           output: msg,
           status: 'error',
-          source: 'webusb',
+          source: 'adb',
         });
         showToast('No se reinició el Samsung', msg);
       }
@@ -1490,7 +1503,6 @@ export default function App() {
               <button
                 type="button"
                 disabled={
-                  !webUsbSupport.supported ||
                   connectionState === 'connecting' ||
                   connectionState === 'awaiting_auth'
                 }
@@ -1526,10 +1538,18 @@ export default function App() {
           </div>
         )}
 
+        {isConnected && (
+          <div className="border-b border-[var(--nv-border)] bg-[var(--nv-surface)] px-4 py-2 text-[12.5px] text-[var(--nv-ink-secondary)] sm:px-8">
+            <strong className="font-semibold text-[var(--nv-copper-text)]">Modo solo lectura.</strong>{' '}
+            Albor consulta el teléfono, pero todavía no puede modificarlo.
+          </div>
+        )}
+
         <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 py-6 sm:px-8 sm:py-8">
           {activeView === 'transform' && (
             <TransformRootView
               isConnected={isConnected}
+              deviceSerial={deviceProfile?.serial ?? null}
               runningDiag={runningRootDiag}
               diagnostics={rootDiagnostics}
               checkedSteps={transformSteps}
@@ -1560,7 +1580,6 @@ export default function App() {
               connectionState={connectionState}
               connectionError={connectionError}
               deviceProfile={deviceProfile}
-              webUsbSupport={webUsbSupport}
               checkedSteps={checkedSteps}
               onToggleStep={(id) =>
                 setCheckedSteps((prev) =>
@@ -1611,9 +1630,10 @@ export default function App() {
               onClearSelection={() => setSelectedIds([])}
               onAddCustomPackage={handleAddCustomPackage}
               onRemoveCustomPackage={handleRemoveCustomPackage}
-              onRequestBatchRun={(items) =>
-                setPendingBatch({ mode: actionMode, packages: items })
-              }
+              onRequestBatchRun={(items) => {
+                if (blockedByReadOnly()) return;
+                setPendingBatch({ mode: actionMode, packages: items });
+              }}
               onRunSingleAction={handleRunSinglePackage}
               onCopyText={copyText}
               onNavigate={setActiveView}
@@ -1639,6 +1659,7 @@ export default function App() {
                 )
               }
               onResetScales={() => {
+                if (blockedByReadOnly()) return;
                 setPerfSettings((prev) => ({
                   ...prev,
                   windowAnimationScale: '1.0',
@@ -1696,7 +1717,10 @@ export default function App() {
               onOpenAppInPhone={handleOpenAppInPhone}
               onToggleSelect={handleToggleSelectPackage}
               onRunSingleAction={handleRunSinglePackage}
-              onRequestSpaceCleanup={setPendingSpaceCleanup}
+              onRequestSpaceCleanup={(request) => {
+                if (blockedByReadOnly()) return;
+                setPendingSpaceCleanup(request);
+              }}
             />
           )}
 

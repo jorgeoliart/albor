@@ -203,7 +203,7 @@ export function SnapshotsView({
             ? 'Capturando datos reales...'
             : isConnected
               ? 'Guardar instantánea'
-              : 'Conecta por WebUSB'}
+              : 'Conecta el Samsung'}
         </button>
       </form>
 

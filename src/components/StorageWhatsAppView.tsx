@@ -72,6 +72,8 @@ export function StorageWhatsAppView({
     action: 'empty' | 'move';
   } | null>(null);
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   const selectedTotalMb = useMemo(() => {
     if (!scanResult) return 0;
     const set = new Set(selectedPaths);
@@ -87,6 +89,7 @@ export function StorageWhatsAppView({
   };
 
   const handleConfirmDeleteSelected = () => {
+    setConfirmDelete(false);
     if (selectedPaths.length === 0) return;
     onDeleteSelectedFiles(selectedPaths);
     setSelectedPaths([]);
@@ -134,7 +137,7 @@ export function StorageWhatsAppView({
                 ? scanResult
                   ? 'Volver a escanear'
                   : 'Escanear WhatsApp y SD'
-                : 'Conecta por WebUSB para escanear'}
+                : 'Conecta el Samsung para escanear'}
           </button>
         </div>
       </div>
@@ -441,7 +444,7 @@ export function StorageWhatsAppView({
             <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
               {isConnected
                 ? 'Pulsa «Escanear WhatsApp y SD» arriba para medir el peso real de cada carpeta.'
-                : 'Conecta tu Samsung por WebUSB para ver cuánto ocupa cada carpeta de WhatsApp, Descargas y Cámara.'}
+                : 'Conecta tu Samsung para ver cuánto ocupa cada carpeta de WhatsApp, Descargas y Cámara.'}
             </div>
           ) : scanResult.folders.length === 0 ? (
             <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
@@ -534,7 +537,7 @@ export function StorageWhatsAppView({
               <button
                 type="button"
                 disabled={busyAction !== null}
-                onClick={handleConfirmDeleteSelected}
+                onClick={() => setConfirmDelete(true)}
                 className="inline-flex items-center gap-2 rounded-md bg-[var(--nv-accent)] px-4 py-2 text-[12.5px] font-medium text-[var(--nv-btn-text)] hover:bg-[var(--nv-accent-shadow)] transition-colors disabled:opacity-45 whitespace-nowrap"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -614,6 +617,56 @@ export function StorageWhatsAppView({
           </li>
         </ol>
       </section>
+
+      {/* Confirmación de borrado de archivos */}
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-files-title"
+        >
+          <div
+            className="fixed inset-0 bg-[var(--nv-overlay)]"
+            onClick={() => setConfirmDelete(false)}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-full max-w-lg rounded-lg border border-[var(--nv-border)] bg-[var(--nv-surface)] p-6 space-y-4">
+            <h3
+              id="delete-files-title"
+              className="text-[16px] font-semibold text-[var(--nv-ink)]"
+            >
+              ¿Borrar {selectedPaths.length} archivo(s) del teléfono?
+            </h3>
+            <p className="text-[13.5px] leading-relaxed text-[var(--nv-ink-secondary)]">
+              Se eliminarán {formatSize(selectedTotalMb)} de forma permanente. No pasan por la papelera y Albor no puede recuperarlos.
+            </p>
+            <ul className="max-h-48 overflow-y-auto rounded-md border border-[var(--nv-border)] bg-[var(--nv-bg)] p-3 font-mono text-[12px] text-[var(--nv-ink)] space-y-1">
+              {selectedPaths.map((path) => (
+                <li key={path} className="break-all">
+                  {path}
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-md border border-[var(--nv-line-soft)] px-4 py-2 text-[13px] font-medium text-[var(--nv-ink)] hover:bg-[var(--nv-elevated)]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteSelected}
+                className="rounded-md bg-[var(--nv-accent)] px-4 py-2 text-[13px] font-medium text-[var(--nv-btn-text)] hover:bg-[var(--nv-accent-shadow)]"
+              >
+                Sí, borrar para siempre
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmación de carpeta */}
       {confirmFolder && (() => {

@@ -40,6 +40,8 @@ type TransformSubTab = 'diagnostics' | 'guide' | 'scripts';
 
 interface TransformRootViewProps {
   isConnected: boolean;
+  /** Serie del teléfono conectado ahora mismo. */
+  deviceSerial: string | null;
   runningDiag: boolean;
   diagnostics: RootDiagnosticsResult | null;
   checkedSteps: string[];
@@ -61,6 +63,7 @@ interface TransformRootViewProps {
 
 export function TransformRootView({
   isConnected,
+  deviceSerial,
   runningDiag,
   diagnostics,
   checkedSteps,
@@ -85,6 +88,9 @@ export function TransformRootView({
   const [rebootBusy, setRebootBusy] = useState(false);
 
   const diag = diagnostics ?? SM_A105M_REFERENCE_DIAG;
+  // Una lectura guardada no se presenta como actual.
+  const isLive = isConnected && !diag.isReference && diag.serial === deviceSerial;
+  const wrongModel = isLive && !/^SM-A105/i.test(diag.model);
   const batteryPct = diag.batteryLevel ?? 0;
   const batteryLow = diag.batteryLevel === null || diag.batteryLevel < MIN_BATTERY_FOR_REBOOT;
   const batteryTone: 'ok' | 'copper' | 'accent' =
@@ -105,15 +111,27 @@ export function TransformRootView({
           : 'Óptima';
 
   const ramUsedPct = useMemo(() => {
-    if (!diag.ramTotalMb || diag.ramAvailableMb === null) return 63;
+    if (!diag.ramTotalMb || diag.ramAvailableMb === null) return null;
     const used = Math.max(0, diag.ramTotalMb - diag.ramAvailableMb);
     return Math.round((used / diag.ramTotalMb) * 100);
   }, [diag.ramAvailableMb, diag.ramTotalMb]);
 
   const ramTone: 'ok' | 'copper' | 'accent' =
-    ramUsedPct >= 82 ? 'accent' : ramUsedPct >= 62 ? 'copper' : 'ok';
+    ramUsedPct === null
+      ? 'copper'
+      : ramUsedPct >= 82
+        ? 'accent'
+        : ramUsedPct >= 62
+          ? 'copper'
+          : 'ok';
   const ramWord =
-    ramUsedPct >= 82 ? 'Alta' : ramUsedPct >= 62 ? 'Cargada' : 'Holgada';
+    ramUsedPct === null
+      ? 'Sin lectura'
+      : ramUsedPct >= 82
+        ? 'Alta'
+        : ramUsedPct >= 62
+          ? 'Cargada'
+          : 'Holgada';
 
   const activeRole =
     TRANSFORM_ROLES.find((r) => r.id === selectedRole) ?? TRANSFORM_ROLES[0];
@@ -157,16 +175,18 @@ export function TransformRootView({
                 Albor
               </h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[var(--nv-ink-secondary)]">
-                  {isConnected && !diag.isReference && (
+                  {isLive && (
                     <span
                       className="h-2 w-2 rounded-full bg-[var(--nv-ok)] shrink-0"
                       aria-hidden="true"
                     />
                   )}
                   <span className="font-semibold text-[var(--nv-ink)]">
-                    {isConnected && !diag.isReference
+                    {isLive
                       ? `Conectado · ${diag.model}`
-                      : `Referencia ${diag.model}`}
+                      : diag.isReference
+                        ? `Referencia ${diag.model}`
+                        : `Lectura guardada · ${diag.model}`}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>Reproductor Hi-Fi dedicado</span>
@@ -174,7 +194,7 @@ export function TransformRootView({
                 <span className="tabular-nums">
                   {diag.isReference
                     ? 'Última lectura previa'
-                    : `Actualizado ${diag.checkedAt}`}
+                    : `Leído ${diag.checkedAt}`}
                 </span>
               </div>
             </div>
@@ -202,11 +222,22 @@ export function TransformRootView({
               </button>
             </div>
 
+            {wrongModel && (
+              <p className="flex items-start gap-2 text-[12.5px] font-medium text-[var(--nv-accent)] max-w-xl">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Este teléfono es {diag.model}, no el SM-A105M. No sigas aquí la guía de root: el firmware es distinto.
+                </span>
+              </p>
+            )}
+
             {batteryLow && (
               <p className="flex items-start gap-2 text-[12.5px] font-medium text-[var(--nv-accent)] max-w-xl">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Batería baja ({diag.batteryLevel ?? 'sin lectura'} %). No desbloquees el bootloader ni uses Odin hasta alcanzar el 60 %.
+                  {diag.batteryLevel === null
+                    ? 'Batería sin lectura.'
+                    : `Batería baja (${diag.batteryLevel} %).`}{' '} No desbloquees el bootloader ni uses Odin hasta alcanzar el 60 %.
                 </span>
               </p>
             )}
@@ -226,9 +257,9 @@ export function TransformRootView({
               />
               <NouveauMeterBar
                 label="Memoria RAM en uso"
-                valueText={`${ramUsedPct} %`}
+                valueText={ramUsedPct !== null ? `${ramUsedPct} %` : '—'}
                 statusWord={ramWord}
-                percent={ramUsedPct}
+                percent={ramUsedPct ?? 0}
                 tone={ramTone}
               />
             </div>
@@ -270,7 +301,11 @@ export function TransformRootView({
                   Estado Root
                 </div>
                 <div className="mt-0.5 text-[14.5px] font-semibold text-[var(--nv-ink)] truncate">
-                  {diag.rootDetected ? 'Con root' : 'Sin root'}
+                  {diag.rootDetected === null
+                    ? 'Sin lectura'
+                    : diag.rootDetected
+                      ? 'Con root'
+                      : 'Sin root'}
                 </div>
               </div>
             </div>
@@ -279,7 +314,7 @@ export function TransformRootView({
               <span className="tabular-nums">
                 Libre en /data: {diag.storageFreeGb ?? '—'} GB de {diag.storageTotalGb ?? '—'} GB
               </span>
-              <span>Solo lectura por WebUSB · flasheo siempre en Windows</span>
+              <span>Solo lectura con adb · flasheo siempre aparte, con Odin</span>
             </div>
           </div>
         </div>
@@ -485,14 +520,26 @@ export function TransformRootView({
                     </tr>
                     <tr>
                       <td className="py-2.5 pr-3 text-[var(--nv-ink-secondary)] whitespace-nowrap">
-                        Bloqueo OEM
+                        Estado del bootloader
                       </td>
                       <td className="py-2.5 font-mono text-[var(--nv-ink)] text-right">
                         {diag.flashLocked === 'unlocked'
                           ? 'Desbloqueado'
                           : diag.flashLocked === 'locked'
                             ? 'Bloqueado'
-                            : 'Verificar en equipo'}
+                            : 'Sin lectura'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-3 text-[var(--nv-ink-secondary)] whitespace-nowrap">
+                        Desbloqueo OEM
+                      </td>
+                      <td className="py-2.5 font-mono text-[var(--nv-ink)] text-right">
+                        {diag.oemUnlockProp === '1'
+                          ? 'Permitido'
+                          : diag.oemUnlockProp === '0'
+                            ? 'No permitido'
+                            : 'Sin lectura'}
                       </td>
                     </tr>
                     <tr>
@@ -516,7 +563,12 @@ export function TransformRootView({
                         Puerto IR / USB OTG
                       </td>
                       <td className="py-2.5 font-mono text-[var(--nv-ink)] text-right">
-                        IR: {diag.hasIrFeature ? 'Sí' : 'No'} · OTG:{' '}
+                        IR:{' '}
+                        {diag.hasIrFeature === null
+                          ? 'Sin lectura'
+                          : diag.hasIrFeature
+                            ? 'Sí'
+                            : 'No'} · OTG:{' '}
                         {diag.hasUsbHostFeature === null
                           ? 'Por confirmar'
                           : diag.hasUsbHostFeature
@@ -529,7 +581,11 @@ export function TransformRootView({
                         Tarjeta microSD
                       </td>
                       <td className="py-2.5 font-mono text-[var(--nv-ink)] text-right">
-                        {diag.sdCardPath ?? 'No detectada'}
+                        {diag.sdCardPath
+                          ? `${diag.sdFreeGb ?? '—'} GB libres de ${diag.sdTotalGb ?? '—'} GB`
+                          : diag.sdCardChecked
+                            ? 'No detectada'
+                            : 'Sin lectura'}
                       </td>
                     </tr>
                   </tbody>

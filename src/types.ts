@@ -84,7 +84,7 @@ export interface ConsoleEntry {
   command: string;
   output: string;
   status: 'ok' | 'error' | 'info';
-  source: 'webusb' | 'system';
+  source: 'adb' | 'system';
 }
 
 export interface HistoryEntry {
@@ -95,7 +95,7 @@ export interface HistoryEntry {
   action: 'uninstall' | 'disable' | 'restore' | 'setting' | 'clear_data';
   command: string;
   restoreCommand?: string;
-  source: 'webusb' | 'script';
+  source: 'adb' | 'script';
   success: boolean;
   note?: string;
 }
@@ -116,12 +116,11 @@ export type ConnectionState =
   | 'connected'
   | 'error';
 
-export interface WebUsbSupportInfo {
-  supported: boolean;
-  inIframe: boolean;
-  secureContext: boolean;
-  policyBlocked: boolean;
-  reason: string | null;
+/** Teléfono tal como lo lista `adb devices -l`. */
+export interface LocalDevice {
+  serial: string;
+  state: string;
+  model: string | null;
 }
 
 export interface PendingBatchAction {
@@ -236,6 +235,8 @@ export type TransformRoleId = 'hifi' | 'home_panel' | 'mini_server' | 'wifi_remo
 export type AudioPathMode = 'jack_35mm' | 'usb_dac';
 
 export interface RootDiagnosticsResult {
+  /** Serie del equipo leído; permite distinguir una lectura actual de una guardada. */
+  serial: string | null;
   checkedAt: string;
   model: string;
   deviceCode: string;
@@ -248,7 +249,8 @@ export interface RootDiagnosticsResult {
   verifiedBootState: string;
   trebleEnabled: boolean | null;
   vndkVersion: string | null;
-  rootDetected: boolean;
+  /** null = la comprobación no se pudo completar. */
+  rootDetected: boolean | null;
   suPath: string | null;
   oemUnlockProp: string | null;
   bluetoothA2dpCodecs: string | null;
@@ -261,7 +263,11 @@ export interface RootDiagnosticsResult {
   ramAvailableMb: number | null;
   storageFreeGb: number | null;
   storageTotalGb: number | null;
+  /** false = no se pudo listar /storage, así que no se sabe si hay tarjeta. */
+  sdCardChecked: boolean;
   sdCardPath: string | null;
+  sdFreeGb: number | null;
+  sdTotalGb: number | null;
   isReference: boolean;
 }
 
