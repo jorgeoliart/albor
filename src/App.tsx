@@ -1266,7 +1266,7 @@ export default function App() {
       if (!session || !session.isConnected) return;
       setRunningShell(true);
       try {
-        const res = await session.runShell(command);
+        const res = await session.runConsoleCommand(command);
         appendLog({
           command: `adb shell ${command}`,
           output: res.output || '(sin salida)',
@@ -1397,7 +1397,7 @@ export default function App() {
           status: 'error',
           source: 'webusb',
         });
-        showToast('Error al reiniciar', msg);
+        showToast('No se reinició el Samsung', msg);
       }
     },
     [appendHistory, appendLog, showToast],

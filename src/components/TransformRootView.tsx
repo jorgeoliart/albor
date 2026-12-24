@@ -30,6 +30,7 @@ import {
   generatePowerShellHiFiPrepScript,
   generatePowerShellRootAuditScript,
 } from '../utils/scriptGenerator';
+import { MIN_BATTERY_FOR_REBOOT } from '../utils/safetyGate';
 import {
   NouveauMeterBar,
   NouveauWidePanel,
@@ -85,7 +86,7 @@ export function TransformRootView({
 
   const diag = diagnostics ?? SM_A105M_REFERENCE_DIAG;
   const batteryPct = diag.batteryLevel ?? 0;
-  const batteryLow = diag.batteryLevel === null || diag.batteryLevel < 60;
+  const batteryLow = diag.batteryLevel === null || diag.batteryLevel < MIN_BATTERY_FOR_REBOOT;
   const batteryTone: 'ok' | 'copper' | 'accent' =
     diag.batteryLevel === null
       ? 'copper'
@@ -146,7 +147,7 @@ export function TransformRootView({
 
   return (
     <div className="w-full space-y-8 pb-10">
-      {/* Cabecera horizontal de ancho completo: mismo ADN nouveau (curvas finas, cobre, emblema y botón píldora) adaptado a escritorio */}
+      {/* Cabecera horizontal de ancho completo: mismo ADN nouveau (curvas finas, cobre y botón píldora) adaptado a escritorio */}
       <NouveauWidePanel className="w-full">
         <div className="px-6 py-7 sm:px-9 sm:py-8 grid gap-7 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           {/* Zona izquierda: identidad, estado y acción principal */}
@@ -205,7 +206,7 @@ export function TransformRootView({
               <p className="flex items-start gap-2 text-[12.5px] font-medium text-[var(--nv-accent)] max-w-xl">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Batería baja ({diag.batteryLevel ?? 'sin lectura'} %). No desbloquees el bootloader ni uses Odin hasta superar el 60 %.
+                  Batería baja ({diag.batteryLevel ?? 'sin lectura'} %). No desbloquees el bootloader ni uses Odin hasta alcanzar el 60 %.
                 </span>
               </p>
             )}
@@ -691,13 +692,13 @@ export function TransformRootView({
                   Reinicio asistido
                 </h3>
                 <p className="text-[12.5px] text-[var(--nv-ink-secondary)]">
-                  Solo cuando la batería supere el 60 %. Pide confirmación antes de enviar la orden.
+                  Requiere al menos 60 % de batería. Pide confirmación y vuelve a leer el nivel antes de enviar la orden.
                 </p>
               </div>
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
-                  disabled={!isConnected}
+                  disabled={!isConnected || batteryLow}
                   onClick={() => setPendingReboot('download')}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--nv-copper)] px-4 py-2 text-[13px] font-semibold text-[var(--nv-ink)] hover:bg-[var(--nv-elevated)] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
                 >
@@ -706,13 +707,24 @@ export function TransformRootView({
                 </button>
                 <button
                   type="button"
-                  disabled={!isConnected}
+                  disabled={!isConnected || batteryLow}
                   onClick={() => setPendingReboot('recovery')}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[var(--nv-border)] px-4 py-2 text-[13px] font-semibold text-[var(--nv-ink)] hover:bg-[var(--nv-elevated)] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw className="h-3.5 w-3.5 text-[var(--nv-line)]" />
                   Reiniciar a Recovery
                 </button>
+                {isConnected && batteryLow && (
+                  <p className="flex items-start gap-2 text-[12.5px] text-[var(--nv-accent)]">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      {diag.batteryLevel === null
+                        ? 'Bloqueado: no hay lectura de batería.'
+                        : `Bloqueado: la última lectura marca ${diag.batteryLevel} % de batería.`}{' '}
+                      Pulsa «Diagnosticar para Root» para actualizarla.
+                    </span>
+                  </p>
+                )}
                 {!isConnected && (
                   <button
                     type="button"
@@ -884,8 +896,7 @@ export function TransformRootView({
               <div className="flex items-start gap-2 rounded-lg border border-[var(--nv-accent)]/60 bg-[var(--nv-accent)]/10 p-3 text-[12.5px] text-[var(--nv-accent)]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Atención: la batería marca menos del 60 % (
-                  {diag.batteryLevel ?? 'sin lectura'} %). Es más seguro cargar primero antes de entrar a Odin.
+                  Reinicio bloqueado: la batería no llega al 60 % o no se pudo leer. Carga el teléfono y repite el diagnóstico.
                 </span>
               </div>
             )}
@@ -899,7 +910,7 @@ export function TransformRootView({
               </button>
               <button
                 type="button"
-                disabled={rebootBusy}
+                disabled={rebootBusy || batteryLow}
                 onClick={handleConfirmReboot}
                 className="nv-btn-primary px-5 py-2 text-[13.5px]"
               >

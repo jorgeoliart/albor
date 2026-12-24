@@ -10,3 +10,6 @@ coverage/
 # Capturas y artefactos de AI Studio: contienen datos personales del teléfono
 .aistudio/
 public/assets/aistudio/
+
+# adb.exe oficial de Google, se descarga en local
+tools/

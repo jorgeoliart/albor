@@ -1,20 +1,25 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Albor
 
-# Run and deploy your AI Studio app
+Herramienta local para dar segunda vida a un Samsung antiguo. El equipo objetivo es el Galaxy A10 (SM-A105M), como reproductor de música y transporte Hi-Fi dedicado.
 
-This contains everything you need to run your app locally.
+## Uso local
 
-View your app in AI Studio: https://ai.studio/apps/05bca43b-ee70-4666-b413-b103fddb23e0
+Requiere Node.js 22.12 o posterior y Chrome o Edge (la conexión actual usa WebUSB).
 
-## Run Locally
+```
+npm install
+npm run dev
+```
 
-**Prerequisites:**  Node.js
+Abre http://localhost:3000.
 
+Otros comandos: `npm run lint` (revisión de tipos) y `npm run build`.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Seguridad
+
+- Albor no flashea nada: ese proceso se hace aparte, con Odin.
+- Los reinicios a Download Mode y Recovery piden confirmación y se bloquean si la batería está por debajo del 60 % o no se puede leer.
+
+## Privacidad
+
+`.aistudio/` y `public/assets/aistudio/` contienen capturas personales. Están excluidas de Git y no deben publicarse.

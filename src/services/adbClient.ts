@@ -15,6 +15,11 @@ import type {
   StorageVolumeInfo,
   WebUsbSupportInfo,
 } from '../types';
+import {
+  SafetyGateError,
+  getBatteryBlockReason,
+  isRebootCommand,
+} from '../utils/safetyGate';
 
 export interface ShellResult {
   output: string;
@@ -91,6 +96,8 @@ export function formatAdbError(
 ): string {
   const raw = err instanceof Error ? err.message : String(err);
   const name = err instanceof Error ? err.name : '';
+
+  if (err instanceof SafetyGateError) return raw;
 
   if (name === 'NotFoundError' || raw.includes('No device selected')) {
     return 'No apareció o no se eligió ningún Samsung compatible con ADB en la ventana USB. Esto ocurre si la «Depuración por USB» está apagada, el cable es solo de carga o falta el controlador Samsung/WinUSB en Windows.';
@@ -1001,7 +1008,7 @@ export class SamsungAdbSession {
       return set;
     };
 
-    // Sequential calls are more reliable on older Samsung adbd daemons (e.g. Galaxy A20s).
+    // Sequential calls are more reliable on older Samsung adbd daemons.
     const allOut = await this.safeShell('pm list packages -u');
     const enabledOut = await this.safeShell('pm list packages -e');
     const disabledOut = await this.safeShell('pm list packages -d');
@@ -1283,7 +1290,23 @@ export class SamsungAdbSession {
   }
 
   async rebootToMode(mode: 'download' | 'recovery'): Promise<ShellResult> {
+    await this.assertBatteryAllowsReboot();
     return this.runShell(`reboot ${mode}`);
+  }
+
+  /** Consola libre: cualquier orden de reinicio pasa por la misma compuerta de batería. */
+  async runConsoleCommand(command: string): Promise<ShellResult> {
+    if (isRebootCommand(command)) {
+      await this.assertBatteryAllowsReboot();
+    }
+    return this.runShell(command);
+  }
+
+  /** Lee la batería en el momento; nunca se fía de un diagnóstico guardado. */
+  private async assertBatteryAllowsReboot(): Promise<void> {
+    const { level } = parseBatteryInfo(await this.safeShell('dumpsys battery'));
+    const reason = getBatteryBlockReason(level);
+    if (reason) throw new SafetyGateError(reason);
   }
 
   private async safeProp(key: string): Promise<string> {

@@ -441,7 +441,7 @@ export function StorageWhatsAppView({
             <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
               {isConnected
                 ? 'Pulsa «Escanear WhatsApp y SD» arriba para medir el peso real de cada carpeta.'
-                : 'Conecta tu Galaxy A20s por WebUSB para ver cuánto ocupa cada carpeta de WhatsApp, Descargas y Cámara.'}
+                : 'Conecta tu Samsung por WebUSB para ver cuánto ocupa cada carpeta de WhatsApp, Descargas y Cámara.'}
             </div>
           ) : scanResult.folders.length === 0 ? (
             <div className="px-6 py-12 text-center text-[13.5px] text-[var(--nv-ink-secondary)]">
@@ -594,13 +594,13 @@ export function StorageWhatsAppView({
         </section>
       )}
 
-      {/* Guía permanente en WhatsApp (en francés para Galaxy A20s) */}
+      {/* Guía permanente en WhatsApp (menús en francés) */}
       <section className="rounded-lg border border-[var(--nv-border)] bg-[var(--nv-surface)] p-6 space-y-3">
         <h2 className="text-[16px] font-semibold text-[var(--nv-ink)]">
           Cómo evitar que WhatsApp vuelva a llenar el celular
         </h2>
         <p className="text-[13.5px] text-[var(--nv-ink-secondary)]">
-          Sin acceso root, Android no permite redirigir WhatsApp directamente a la tarjeta SD de forma permanente. La solución real combina estos dos ajustes en tu A20s (menú en francés):
+          Sin acceso root, Android no permite redirigir WhatsApp directamente a la tarjeta SD de forma permanente. La solución real combina estos dos ajustes en tu Samsung (menú en francés):
         </p>
         <ol className="space-y-2 text-[13.5px] leading-relaxed text-[var(--nv-ink-secondary)] list-decimal list-inside">
           <li>

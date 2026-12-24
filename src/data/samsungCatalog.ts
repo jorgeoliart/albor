@@ -547,7 +547,7 @@ export const SAMSUNG_BLOATWARE_CATALOG: PackageCatalogItem[] = [
     impact: 'Bloqueado: necesario para mantener apps seguras y actualizadas.',
   },
 
-  // Extras frecuentes en Galaxy A20s / One UI Core y apps opcionales de Google
+  // Extras frecuentes en Samsung de gama de entrada con One UI Core y apps opcionales de Google
   {
     id: 'com.google.android.videos',
     name: 'Google TV / Películas',
@@ -690,7 +690,7 @@ export const SAMSUNG_BLOATWARE_CATALOG: PackageCatalogItem[] = [
     risk: 'safe',
     summary: 'Rastreo continuo del tiempo de uso de pantalla y apps.',
     impact: 'Quitarlo reduce registros en segundo plano en equipos de poca RAM.',
-    oldDeviceTip: 'Recomendable en Galaxy A20s para reducir escritura en memoria.',
+    oldDeviceTip: 'Recomendable en equipos con poca memoria para reducir escritura en memoria.',
     recommendedAction: 'uninstall',
   },
   {
@@ -762,7 +762,7 @@ export const SAMSUNG_BLOATWARE_CATALOG: PackageCatalogItem[] = [
     category: 'third_party',
     risk: 'caution',
     summary: 'Mensajería de Facebook (alto consumo de RAM y almacenamiento).',
-    impact: 'Si necesitas ahorrar espacio en el A20s, considera usar Messenger Lite o la web.',
+    impact: 'Si necesitas ahorrar espacio en el teléfono, considera usar Messenger Lite o la web.',
     recommendedAction: 'uninstall',
   },
 ];
