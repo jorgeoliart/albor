@@ -51,12 +51,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements PlayerService.Listener {
-    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4;
-    private static final String SPOTIFY = "com.spotify.music", YOUTUBE = "com.google.android.apps.youtube.music";
+    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final FrameLayout[] pages = new FrameLayout[5];
+    private final FrameLayout[] pages = new FrameLayout[7];
     private int page = HOME, before = HOME;
     private PlayerService player;
     private Library library = Library.empty();
@@ -90,6 +89,32 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private Widgets.Icon shuffle, repeat;
     private long nowId = -1;
     private boolean dragging;
+    private Widgets.Icon heart;
+    // Radio
+    private static final int COUNTRY = 0, WORLD = 1, FAVORITES = 2, COUNTRIES = 3;
+    private Radio radio;
+    private int radioTab, radioAsk;
+    private boolean radioLoaded;
+    private final Button[] radioTabs = new Button[4];
+    private ListView radioList;
+    private TextView radioTitle, radioEmpty;
+    private Button radioRetry;
+    private EditText radioSearch;
+    private Widgets.Icon radioFind;
+    private final Songs stationAdapter = new Songs();
+    private final Countries countryAdapter = new Countries();
+    private final Runnable radioLookup = this::loadRadio;
+    // Spotify y otras apps
+    private Remote remote;
+    private String linked = Remote.SPOTIFY;
+    private Widgets.Backdrop linkVitral;
+    private Object linkCover;
+    private TextView linkTitle, linkArtist, linkElapsed, linkTotal, linkMessage;
+    private Widgets.Whip linkWhip;
+    private Widgets.Pill linkPlay;
+    private Widgets.Icon linkPrevious, linkNext;
+    private Button linkAction;
+    private boolean linkDragging;
     // Sonido
     private final TextView[] outputWords = new TextView[4];
     private Widgets.Volume volume;
@@ -99,7 +124,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             showPosition();
-            if (player != null && player.isPlaying()) main.postDelayed(this, 500);
+            if (page == LINK) showLinkPosition();
+            if (player != null && player.isPlaying() || page == LINK && remote.playing()) main.postDelayed(this, 500);
         }
     };
     private final Runnable rescan = this::scan;
@@ -125,6 +151,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Point size = new Point();
         getWindowManager().getDefaultDisplay().getRealSize(size);
         Ui.init(this, size.x, size.y);
+        radio = new Radio(this);
+        remote = new Remote(this, this::showLink);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
         FrameLayout stage = new FrameLayout(this);
@@ -139,6 +167,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         buildSound(pages[SOUND]);
         buildNow(pages[NOW]);
         buildQueue(pages[QUEUE]);
+        buildRadio(pages[RADIO]);
+        buildLink(pages[LINK]);
         setContentView(root);
         if (!allowed()) requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
     }
@@ -153,13 +183,16 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         getSystemService(AudioManager.class).registerAudioDeviceCallback(devices, main);
         getContentResolver().registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, changes);
         scan();
+        remote.start();
         showSystem();
+        showLink();
     }
 
     @Override protected void onStop() {
         super.onStop();
         main.removeCallbacks(tick);
         main.removeCallbacks(rescan);
+        remote.stop();
         unregisterReceiver(system);
         getSystemService(AudioManager.class).unregisterAudioDeviceCallback(devices);
         getContentResolver().unregisterContentObserver(changes);
@@ -169,7 +202,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         player = null;
     }
 
-    @Override protected void onDestroy() { worker.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { main.removeCallbacks(radioLookup); worker.shutdown(); radio.close(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
@@ -183,6 +216,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     @Override public void onBackPressed() {
         if (page == LIBRARY && search.getVisibility() == View.VISIBLE) closeSearch();
         else if (page == LIBRARY && detail != null) openGroup(null);
+        else if (page == RADIO && radioSearch.getVisibility() == View.VISIBLE) closeRadioSearch();
         else if (page == QUEUE) go(NOW);
         else if (page == NOW) go(before);
         else if (page != HOME) go(HOME);
@@ -220,6 +254,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         page = next;
         if (next == QUEUE) { showQueue(); if (player != null) queueList.setSelection(Math.max(0, player.index() - 2)); }
         if (next == HOME || next == SOUND) showSystem();
+        if (next == RADIO && (!radioLoaded || radioTab == FAVORITES)) loadRadio();
+        if (next == LINK) showLink();
         showPosition();
     }
 
@@ -270,7 +306,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         homeCover.setContentDescription("Abrir lo que suena");
         homeCover.setOnClickListener(v -> openNow());
         homeHint = Ui.put(p, Ui.text(this, "", 12, 400, Ui.MUTED, Gravity.START), 128, 246, 122, 16);
-        homeTitle = Ui.put(p, Ui.text(this, "", 17, 600, Ui.TEXT, Gravity.START), 128, 264, 122, 23);
+        homeTitle = Ui.put(p, sliding(Ui.text(this, "", 17, 600, Ui.TEXT, Gravity.START)), 128, 264, 122, 23);
         homeSub = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.START), 128, 288, 122, 18);
         homePlay = Ui.put(p, new Widgets.Pill(this, 68, 48, 22), 256, 251, 68, 52);
         homePlay.setOnClickListener(v -> playSomething());
@@ -278,10 +314,9 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         rule.setBackgroundColor(Ui.COPPER);
         Ui.put(p, rule, 179.5f, 358, 1, 112);
         sub(source(p, "Mi música", 36, 350, v -> { tabTo(0); go(LIBRARY); }), "En el teléfono");
-        spotifySub = sub(source(p, "Spotify", 186, 350, v -> openApp(SPOTIFY, "Spotify")), "");
-        youtubeSub = sub(source(p, "YouTube Music", 36, 420, v -> openApp(YOUTUBE, "YouTube Music")), "");
-        FrameLayout bluetooth = source(p, "Bluetooth", 186, 420, v -> openBluetooth());
-        sub(bluetooth, "Audífonos y parlantes");
+        spotifySub = sub(source(p, "Spotify", 186, 350, v -> openLink(Remote.SPOTIFY)), "");
+        youtubeSub = sub(source(p, "YouTube Music", 36, 420, v -> openLink(Remote.YOUTUBE)), "");
+        sub(source(p, "Radio", 186, 420, v -> go(RADIO)), "Emisoras en vivo");
         Ui.put(p, Ui.text(this, "Batería", 13, 600, Ui.TEXT, Gravity.START), 48, 512, 110, 17);
         batteryWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 158, 512, 160, 17);
         batteryBar = Ui.put(p, new Widgets.Bar(this), 47, 533, 272, 14);
@@ -296,22 +331,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         libraryBack = Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48);
         libraryBack.setOnClickListener(v -> openGroup(null));
         libraryTitle = Ui.put(p, Ui.text(this, "", 26, 600, Ui.LINE, Gravity.START), 32, 36, 250, 36);
-        search = new EditText(this);
-        search.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(17));
-        search.setTypeface(libraryTitle.getTypeface());
-        search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(Ui.MUTED);
-        search.setHint("Canción, artista o álbum");
-        search.setSingleLine(true);
-        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        search.setOnEditorActionListener((v, a, e) -> { hideKeyboard(); return true; });
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { filter = s.toString(); showLibrary(); }
-        });
-        search.setVisibility(View.GONE);
+        search = searchField("Canción, artista o álbum", () -> { filter = search.getText().toString(); showLibrary(); });
         Ui.put(p, search, 28, 28, 256, 52);
         find = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, "Buscar", Ui.LINE, 24, false), 290, 30, 48, 48);
         find.setOnClickListener(v -> { if (search.getVisibility() == View.VISIBLE) closeSearch(); else openSearch(); });
@@ -319,22 +339,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         String[] names = {"Álbumes", "Artistas", "Canciones", "Carpetas"};
         for (int i = 0; i < 4; i++) {
             int target = i;
-            Button b = new Button(this) {
-                @Override protected void onDraw(android.graphics.Canvas c) {
-                    super.onDraw(c);
-                    if (isSelected()) c.drawRect(Ui.px(4), getHeight() - Ui.px(2), getWidth() - Ui.px(4), getHeight(), Curves.fill(Ui.ACCENT));
-                }
-            };
-            b.setText(names[i]);
-            b.setAllCaps(false);
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 14 * Ui.scale);
-            b.setPadding(0, 0, 0, 0);
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            b.setBackground(Ui.touch(8));
-            b.setStateListAnimator(null);
-            b.setOnClickListener(v -> tabTo(target));
-            tabButtons[i] = Ui.put(tabs, b, 76 * i, 0, 76, 44);
+            tabButtons[i] = Ui.put(tabs, tab(names[i], v -> tabTo(target)), 76 * i, 0, 76, 44);
         }
         detailActions = Ui.put(p, new FrameLayout(this), 32, 84, 296, 46);
         Button all = Ui.put(detailActions, Widgets.outline(this, "Reproducir todo", true), 0, 0, 143, 44);
@@ -379,6 +384,66 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         tabTo(0);
     }
 
+    private EditText searchField(String hint, Runnable changed) {
+        EditText e = new EditText(this);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(17));
+        e.setTypeface(Ui.text(this, "", 17, 600, 0, 0).getTypeface());
+        e.setTextColor(Ui.TEXT);
+        e.setHintTextColor(Ui.MUTED);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        e.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        e.setOnEditorActionListener((v, a, k) -> { hideKeyboard(); return true; });
+        e.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable s) { changed.run(); }
+        });
+        e.setVisibility(View.GONE);
+        return e;
+    }
+
+    private Button tab(String name, View.OnClickListener click) {
+        Button b = new Button(this) {
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                super.onDraw(c);
+                c.translate(getScrollX(), getScrollY()); // El texto de una sola línea se dibuja desplazado.
+                if (isSelected()) c.drawRect(Ui.px(4), getHeight() - Ui.px(2), getWidth() - Ui.px(4), getHeight(), Curves.fill(Ui.ACCENT));
+            }
+        };
+        b.setText(name);
+        b.setAllCaps(false);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 14 * Ui.scale);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setBackground(Ui.touch(8));
+        b.setStateListAnimator(null);
+        b.setOnClickListener(click);
+        return b;
+    }
+
+    private void mark(Button b, boolean on) {
+        b.setSelected(on);
+        b.setTextColor(on ? Ui.TEXT : Ui.MUTED);
+        b.setTypeface(Ui.text(this, "", 14, on ? 600 : 500, 0, 0).getTypeface());
+    }
+
+    /** Los títulos largos se deslizan dos veces y se detienen. */
+    private static TextView sliding(TextView t) {
+        t.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+        t.setMarqueeRepeatLimit(2);
+        t.setHorizontalFadingEdgeEnabled(true);
+        t.setSelected(true);
+        return t;
+    }
+
+    /** Volver a poner el mismo texto reiniciaría el deslizamiento. */
+    private static void put(TextView t, String s) { if (!s.contentEquals(t.getText())) t.setText(s); }
+
     private ListView plainList() {
         ListView l = new ListView(this);
         l.setDivider(null);
@@ -394,6 +459,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Ui.put(p, new Widgets.Icon(this, Widgets.LIST, "Ver la cola", Ui.LINE, 24, false), 306, 6, 48, 48).setOnClickListener(v -> go(QUEUE));
         nowTitle = Ui.put(p, Ui.text(this, "", 25, 600, Ui.TEXT, Gravity.CENTER_HORIZONTAL), 32, 426, 296, 34);
         nowArtist = Ui.put(p, Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 32, 460, 296, 21);
+        sliding(nowTitle);
+        sliding(nowArtist);
         whip = Ui.put(p, new Widgets.Whip(this), 32, 488, 296, 48);
         whip.setContentDescription("Avance de la canción");
         whip.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -424,6 +491,12 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             player.cycleRepeat();
             say(player.repeat() == PlayQueue.REPEAT_ALL ? "Repetir todo" : player.repeat() == PlayQueue.REPEAT_ONE ? "Repetir esta canción" : "Sin repetir");
         });
+        heart = Ui.put(p, new Widgets.Icon(this, Widgets.HEART, "", Ui.MUTED, 24, false), 288, 580, 48, 48);
+        heart.setOnClickListener(v -> {
+            if (player == null || !player.live()) return;
+            say(radio.toggleFavorite(player.current()) ? "Guardada en Favoritas" : "Quitada de Favoritas");
+            showHeart(player.current());
+        });
         quality = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 60, 662, 240, 20);
         route = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 60, 682, 240, 20);
     }
@@ -435,6 +508,78 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         queueList = Ui.put(p, plainList(), 26, 92, 308, 636);
         queueList.setAdapter(queueAdapter);
         queueList.setOnItemClickListener((a, v, i, id) -> { if (player != null) player.jump(i); });
+    }
+
+    private void buildRadio(FrameLayout p) {
+        Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        radioTitle = Ui.put(p, Ui.text(this, "Radio", 26, 600, Ui.LINE, Gravity.START), 68, 36, 210, 36);
+        radioSearch = searchField("Nombre de la emisora", () -> { main.removeCallbacks(radioLookup); main.postDelayed(radioLookup, 600); });
+        Ui.put(p, radioSearch, 64, 28, 222, 52);
+        radioFind = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, "Buscar emisora", Ui.LINE, 24, false), 290, 30, 48, 48);
+        radioFind.setOnClickListener(v -> {
+            if (radioSearch.getVisibility() == View.VISIBLE) { closeRadioSearch(); return; }
+            radioSearch.setVisibility(View.VISIBLE);
+            radioTitle.setVisibility(View.GONE);
+            radioFind.set(Widgets.CLOSE, "Cerrar búsqueda", Ui.LINE);
+            radioSearch.requestFocus();
+            getSystemService(InputMethodManager.class).showSoftInput(radioSearch, InputMethodManager.SHOW_IMPLICIT);
+        });
+        String[] names = {"", "Mundo", "Favoritas", "Países"};
+        for (int i = 0; i < 4; i++) {
+            int target = i;
+            radioTabs[i] = Ui.put(p, tab(names[i], v -> radioTo(target)), 28 + 76 * i, 82, 76, 44);
+        }
+        radioList = Ui.put(p, plainList(), 26, 138, 308, 520);
+        radioList.setOnItemClickListener((a, v, i, id) -> {
+            hideKeyboard();
+            if (radioList.getAdapter() == countryAdapter) { radio.setCountry(countryAdapter.items.get(i).code); radioTo(COUNTRY); }
+            else if (player != null) { player.playList(stationAdapter.items, i); openNow(); }
+        });
+        radioEmpty = Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        radioEmpty.setSingleLine(false);
+        radioEmpty.setLineSpacing(0, 1.25f);
+        Ui.put(p, radioEmpty, 48, 230, 264, 110);
+        radioRetry = Ui.put(p, Widgets.outline(this, "Intentar de nuevo", true), 80, 352, 200, 46);
+        radioRetry.setOnClickListener(v -> loadRadio());
+        Ui.put(p, Widgets.outline(this, "Abrir Radio Garden", false), 60, 672, 240, 46).setOnClickListener(v -> openGarden());
+    }
+
+    private void buildLink(FrameLayout p) {
+        linkVitral = Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.VITRAL), 0, 0, 360, 760);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 6, 6, 48, 48).setOnClickListener(v -> onBackPressed());
+        linkTitle = Ui.put(p, sliding(Ui.text(this, "", 25, 600, Ui.TEXT, Gravity.CENTER_HORIZONTAL)), 32, 426, 296, 34);
+        linkArtist = Ui.put(p, sliding(Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL)), 32, 460, 296, 21);
+        linkMessage = Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        linkMessage.setSingleLine(false);
+        linkMessage.setLineSpacing(0, 1.25f);
+        Ui.put(p, linkMessage, 44, 470, 272, 140);
+        linkWhip = Ui.put(p, new Widgets.Whip(this), 32, 488, 296, 48);
+        linkWhip.setContentDescription("Avance de la canción");
+        linkWhip.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
+                if (user) linkElapsed.setText(Track.time(remote.duration() * v / s.getMax()));
+                if (user && !linkDragging) remote.seekTo(remote.duration() * v / s.getMax());
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { linkDragging = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) { linkDragging = false; remote.seekTo(remote.duration() * s.getProgress() / s.getMax()); }
+        });
+        linkElapsed = Ui.put(p, Ui.text(this, "", 13, 600, Ui.MUTED, Gravity.START), 32, 540, 100, 18);
+        linkTotal = Ui.put(p, Ui.text(this, "", 13, 600, Ui.MUTED, Gravity.END), 228, 540, 100, 18);
+        linkElapsed.setFontFeatureSettings("tnum");
+        linkTotal.setFontFeatureSettings("tnum");
+        linkPrevious = Ui.put(p, new Widgets.Icon(this, Widgets.PREVIOUS, "Anterior", Ui.LINE, 28, true), 76, 580, 48, 48);
+        linkPrevious.setOnClickListener(v -> remote.previous());
+        linkPlay = Ui.put(p, new Widgets.Pill(this, 104, 64, 30), 128, 572, 104, 68);
+        linkPlay.setOnClickListener(v -> remote.toggle());
+        linkNext = Ui.put(p, new Widgets.Icon(this, Widgets.NEXT, "Siguiente", Ui.LINE, 28, true), 236, 580, 48, 48);
+        linkNext.setOnClickListener(v -> remote.next());
+        linkAction = Ui.put(p, Widgets.outline(this, "", true), 60, 666, 240, 46);
+        linkAction.setOnClickListener(v -> {
+            if (!installed(linked)) openStore(linked);
+            else if (!remote.allowed()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            else openApp(linked, Remote.label(linked));
+        });
     }
 
     private void buildSound(FrameLayout p) {
@@ -495,6 +640,40 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (i == null) say(label + " todavía no está instalada."); else startActivity(i);
     }
 
+    private void view(String address) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))); }
+        catch (android.content.ActivityNotFoundException e) { say("No hay una app para abrirlo."); }
+    }
+
+    private void openStore(String name) { view("https://play.google.com/store/apps/details?id=" + name); }
+
+    private void openGarden() {
+        if (installed(Remote.GARDEN)) openLink(Remote.GARDEN); else view("https://radio.garden/");
+    }
+
+    private void openLink(String name) {
+        linked = name;
+        remote.look(name);
+        if (page == LINK) showLink(); else go(LINK);
+    }
+
+    private void radioTo(int i) {
+        if (radioSearch.getVisibility() == View.VISIBLE) hideRadioSearch();
+        radioTab = i;
+        loadRadio();
+    }
+
+    private void hideRadioSearch() {
+        hideKeyboard();
+        radioSearch.setVisibility(View.GONE);
+        radioSearch.setText("");
+        main.removeCallbacks(radioLookup);
+        radioTitle.setVisibility(View.VISIBLE);
+        radioFind.set(Widgets.FIND, "Buscar emisora", Ui.LINE);
+    }
+
+    private void closeRadioSearch() { hideRadioSearch(); loadRadio(); }
+
     private void openBluetooth() {
         try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
         catch (android.content.ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
@@ -515,6 +694,99 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void hideKeyboard() { getSystemService(InputMethodManager.class).hideSoftInputFromWindow(pages[page].getWindowToken(), 0); }
 
+    // ---- Radio y otras apps en pantalla ----
+
+    private void loadRadio() {
+        String wanted = radioSearch.getVisibility() == View.VISIBLE ? radioSearch.getText().toString().trim() : "";
+        boolean searching = wanted.length() >= 2;
+        radioTabs[COUNTRY].setText(Radio.countryName(radio.country()));
+        for (int i = 0; i < 4; i++) mark(radioTabs[i], !searching && i == radioTab);
+        int ask = ++radioAsk; // Una respuesta atrasada no debe pisar a la nueva.
+        radioLoaded = false;
+        if (!searching && radioTab == FAVORITES) {
+            showStations(radio.favorites(), null, "Aún no tienes favoritas.\nToca el corazón mientras suena una emisora.");
+            return;
+        }
+        radioList.setVisibility(View.GONE);
+        radioRetry.setVisibility(View.GONE);
+        radioEmpty.setVisibility(View.VISIBLE);
+        radioEmpty.setText(searching || radioTab != COUNTRIES ? "Buscando emisoras…" : "Buscando países…");
+        Radio.Result<List<Track>> done = (found, error) -> { if (ask == radioAsk) showStations(found, error, "No encontré emisoras."); };
+        if (searching) radio.search(wanted, done);
+        else if (radioTab == COUNTRY) radio.byCountry(radio.country(), done);
+        else if (radioTab == WORLD) radio.world(done);
+        else radio.countries((found, error) -> {
+            if (ask != radioAsk) return;
+            countryAdapter.items = found == null ? new ArrayList<>() : found;
+            showRadioList(countryAdapter, error, "No encontré países.");
+        });
+    }
+
+    private void showStations(List<Track> found, String error, String none) {
+        stationAdapter.set(found == null ? new ArrayList<>() : found);
+        showRadioList(stationAdapter, error, none);
+    }
+
+    private void showRadioList(BaseAdapter wanted, String error, String none) {
+        radioLoaded = error == null;
+        radioList.setAdapter(wanted);
+        boolean nothing = wanted.getCount() == 0;
+        radioList.setVisibility(nothing ? View.GONE : View.VISIBLE);
+        radioEmpty.setVisibility(nothing ? View.VISIBLE : View.GONE);
+        radioEmpty.setText(error != null ? error + "\nRevisa el Wi-Fi." : none);
+        radioRetry.setVisibility(error != null ? View.VISIBLE : View.GONE);
+    }
+
+    private void showHeart(Track t) {
+        boolean on = radio.isFavorite(t);
+        heart.solid = on;
+        heart.set(Widgets.HEART, on ? "Quitar de Favoritas" : "Guardar en Favoritas", on ? Ui.ACCENT : Ui.MUTED);
+    }
+
+    private String linkWord(String app) { return !installed(app) ? "Sin instalar" : remote.playing(app) ? "Suena ahora" : remote.allowed() ? "Controlar" : "Conectar"; }
+
+    private void showLink() {
+        spotifySub.setText(linkWord(Remote.SPOTIFY));
+        youtubeSub.setText(linkWord(Remote.YOUTUBE));
+        if (page != LINK) return;
+        String name = Remote.label(linked);
+        boolean here = installed(linked), allowed = remote.allowed(), has = here && allowed && remote.available();
+        for (View v : new View[]{linkArtist, linkWhip, linkElapsed, linkTotal, linkPrevious, linkPlay, linkNext}) v.setVisibility(has ? View.VISIBLE : View.INVISIBLE);
+        linkMessage.setVisibility(has ? View.INVISIBLE : View.VISIBLE);
+        put(linkTitle, has ? remote.title() : name);
+        linkAction.setText(!here ? "Ver en Play Store" : !allowed ? "Dar acceso" : "Abrir " + name);
+        linkMessage.setText(!here ? name + " no está instalada en este teléfono."
+                : !allowed ? "Para ver y controlar lo que suena, Android pide activar «Alondra» en Acceso a notificaciones. Alondra no lee ni guarda tus notificaciones."
+                : "Abre " + name + " y pon algo.\nAl volver aquí podrás controlarlo.");
+        android.graphics.Bitmap cover = has ? remote.cover() : null;
+        Object wanted = cover != null ? cover : linked;
+        if (wanted != linkCover) {
+            linkCover = wanted;
+            if (cover != null) linkVitral.setCover(cover);
+            else Art.load(this, Track.station(linked, name, "", "", ""), 640, b -> { if (linkCover == wanted) linkVitral.setCover(b); });
+        }
+        if (!has) return;
+        String album = remote.album();
+        put(linkArtist, remote.artist() + (album.isEmpty() ? "" : " · " + album));
+        linkPlay.set(remote.playing());
+        enable(linkPrevious, remote.can(android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        enable(linkNext, remote.can(android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT));
+        linkWhip.setEnabled(remote.can(android.media.session.PlaybackState.ACTION_SEEK_TO));
+        main.removeCallbacks(tick);
+        tick.run();
+    }
+
+    private static void enable(View v, boolean on) { v.setEnabled(on); v.setAlpha(on ? 1 : .35f); }
+
+    private void showLinkPosition() {
+        long at = remote.position(), end = remote.duration();
+        linkWhip.setVisibility(remote.available() && end > 0 ? View.VISIBLE : View.INVISIBLE);
+        linkTotal.setText(end > 0 ? Track.time(end) : "");
+        if (linkDragging) return;
+        linkElapsed.setText(end > 0 ? Track.time(at) : "En vivo");
+        linkWhip.setProgress(end <= 0 ? 0 : (int) (at * linkWhip.getMax() / end));
+    }
+
     // ---- Datos en pantalla ----
 
     @Override public void onPlayerChanged() {
@@ -524,9 +796,9 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         homePlay.set(playing);
         nowPlay.set(playing);
         miniPlay.set(playing ? Widgets.PAUSE : Widgets.PLAY, playing ? "Pausar" : "Reproducir", Ui.ACCENT);
-        homeHint.setText(t == null ? "Tu música" : playing ? "Suena ahora" : "Seguir escuchando");
-        homeTitle.setText(t == null ? "Elige algo" : t.title);
-        homeSub.setText(t == null ? "o pulsa reproducir" : t.album);
+        homeHint.setText(t == null ? "Tu música" : t.live() ? "Radio en vivo" : playing ? "Suena ahora" : "Seguir escuchando");
+        put(homeTitle, t == null ? "Elige algo" : t.title);
+        homeSub.setText(t == null ? "o pulsa reproducir" : t.live() ? t.artist : t.album);
         homeCover.show(t);
         miniCover.show(t);
         mini.setVisibility(t == null ? View.INVISIBLE : View.VISIBLE);
@@ -535,19 +807,24 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         repeat.set(r == PlayQueue.REPEAT_ONE ? Widgets.REPEAT_ONE : Widgets.REPEAT,
                 r == PlayQueue.REPEAT_OFF ? "Repetir, desactivado" : r == PlayQueue.REPEAT_ALL ? "Repetir todo" : "Repetir esta canción", r == PlayQueue.REPEAT_OFF ? Ui.MUTED : Ui.ACCENT);
         if (t != null) {
-            nowTitle.setText(t.title);
-            nowArtist.setText(t.artist + " · " + t.album);
-            miniTitle.setText(t.title);
+            boolean live = t.live();
+            put(nowTitle, t.title);
+            put(nowArtist, live ? t.artist : t.artist + " · " + t.album);
+            put(miniTitle, t.title);
+            for (View v : new View[]{whip, shuffle, repeat}) v.setVisibility(live ? View.INVISIBLE : View.VISIBLE);
+            heart.setVisibility(live ? View.VISIBLE : View.INVISIBLE);
+            if (live) showHeart(t);
             if (nowId != t.id) {
                 nowId = t.id;
-                quality.setText("");
+                quality.setText(live ? t.album : "");
                 vitral.setCover(null);
                 Art.load(this, t, 640, b -> { if (nowId == t.id) vitral.setCover(b); });
-                describe(t);
+                if (!live) describe(t);
             }
         }
         if (page == QUEUE) showQueue();
         songAdapter.notifyDataSetChanged();
+        stationAdapter.notifyDataSetChanged();
         showOutput();
         main.removeCallbacks(tick);
         tick.run();
@@ -557,6 +834,13 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void showPosition() {
         if (player == null || player.current() == null) return;
+        if (player.live()) {
+            String word = player.connecting() ? "Conectando…" : player.isPlaying() ? "En vivo" : "En pausa";
+            elapsed.setText(word);
+            total.setText("");
+            miniSub.setText(player.current().artist + " · " + word);
+            return;
+        }
         long at = player.position(), end = player.duration();
         if (!dragging) {
             elapsed.setText(Track.time(at));
@@ -578,7 +862,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
                 String name = mime == null ? "" : mime.contains("flac") ? "FLAC" : mime.contains("mpeg") ? "MP3" : mime.contains("mp4a") ? "AAC"
                         : mime.contains("vorbis") ? "OGG" : mime.contains("opus") ? "OPUS" : mime.contains("raw") ? "WAV" : mime.replace("audio/", "").toUpperCase(Locale.ROOT);
                 text = name;
-                if (f.containsKey("bits-per-sample")) text += " · " + f.getInteger("bits-per-sample") + " bits";
+                if (f.containsKey("bits-per-sample") && (name.equals("FLAC") || name.equals("WAV"))) text += " · " + f.getInteger("bits-per-sample") + " bits";
                 else if (f.containsKey(MediaFormat.KEY_BIT_RATE)) text += " · " + f.getInteger(MediaFormat.KEY_BIT_RATE) / 1000 + " kbps";
                 if (f.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
                     float k = f.getInteger(MediaFormat.KEY_SAMPLE_RATE) / 1000f;
@@ -613,9 +897,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         tabs.setVisibility(open || searching ? View.GONE : View.VISIBLE);
         detailActions.setVisibility(open ? View.VISIBLE : View.GONE);
         for (int i = 0; i < 4; i++) {
-            tabButtons[i].setSelected(i == tab);
-            tabButtons[i].setTextColor(i == tab ? Ui.TEXT : Ui.MUTED);
-            tabButtons[i].setTypeface(Ui.text(this, "", 14, i == tab ? 600 : 500, 0, 0).getTypeface());
+            mark(tabButtons[i], i == tab);
         }
         albumAdapter.set(library.albums);
         boolean asGrid = !open && !searching && tab == 0;
@@ -673,8 +955,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         storageWord.setText(used + " % · " + (used >= 95 ? "Casi llena" : used >= 80 ? "Poco espacio" : "Con espacio"));
         storageWord.setTextColor(used >= 80 ? Ui.ACCENT : Ui.LINE);
         storageBar.set(used / 100f, used >= 80 ? Ui.ACCENT : Ui.LINE);
-        spotifySub.setText(installed(SPOTIFY) ? "Abrir" : "Sin instalar");
-        youtubeSub.setText(installed(YOUTUBE) ? "Abrir" : "Sin instalar");
+        spotifySub.setText(linkWord(Remote.SPOTIFY));
+        youtubeSub.setText(linkWord(Remote.YOUTUBE));
         AudioManager am = getSystemService(AudioManager.class);
         volume.setMax(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         volume.setProgress(am.getStreamVolume(AudioManager.STREAM_MUSIC));
@@ -749,6 +1031,27 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         }
     }
 
+    private final class Countries extends BaseAdapter {
+        List<Radio.Country> items = new ArrayList<>();
+        @Override public int getCount() { return items.size(); }
+        @Override public Object getItem(int i) { return items.get(i); }
+        @Override public long getItemId(int i) { return i; }
+        @Override public View getView(int i, View old, ViewGroup parent) {
+            FrameLayout f = (FrameLayout) old;
+            if (f == null) {
+                f = new FrameLayout(MainActivity.this);
+                Ui.put(f, Ui.text(MainActivity.this, "", 15, 600, Ui.TEXT, Gravity.START), 8, 13, 190, 22);
+                Ui.put(f, Ui.text(MainActivity.this, "", 13, 400, Ui.MUTED, Gravity.END), 200, 14, 100, 20);
+                f.setLayoutParams(new ListView.LayoutParams(-1, Ui.px(48)));
+            }
+            Radio.Country c = items.get(i);
+            ((TextView) f.getChildAt(0)).setText(c.name);
+            ((TextView) f.getChildAt(0)).setTextColor(c.code.equals(radio.country()) ? Ui.ACCENT : Ui.TEXT);
+            ((TextView) f.getChildAt(1)).setText(c.stations + (c.stations == 1 ? " emisora" : " emisoras"));
+            return f;
+        }
+    }
+
     private final class Songs extends BaseAdapter {
         List<Track> items = new ArrayList<>();
         void set(List<Track> l) { items = l; notifyDataSetChanged(); }
@@ -770,8 +1073,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             TextView title = (TextView) f.getChildAt(0);
             title.setText(t.title);
             title.setTextColor(current ? Ui.ACCENT : Ui.TEXT);
-            ((TextView) f.getChildAt(1)).setText(current ? "Suena ahora · " + t.artist : t.artist);
-            ((TextView) f.getChildAt(2)).setText(Track.time(t.duration));
+            ((TextView) f.getChildAt(1)).setText((current ? "Suena ahora · " : "") + t.artist + (t.live() && !t.album.isEmpty() ? " · " + t.album : ""));
+            ((TextView) f.getChildAt(2)).setText(t.live() ? "" : Track.time(t.duration));
             return f;
         }
     }

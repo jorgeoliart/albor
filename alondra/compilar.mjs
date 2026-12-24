@@ -13,7 +13,7 @@ const platform = path.join(sdk, 'platforms/android-36/android.jar');
 const jdk = (name) => path.join(tools, 'jdk-17/bin', `${name}.exe`);
 const src = path.join(here, 'app/src/main');
 const out = path.join(here, 'build');
-const version = { code: '1', name: '0.1' };
+const version = { code: '2', name: '0.2' };
 
 for (const f of [platform, jdk('javac'), path.join(bt, 'aapt2.exe')])
   if (!fs.existsSync(f)) throw new Error(`Falta ${f}`);

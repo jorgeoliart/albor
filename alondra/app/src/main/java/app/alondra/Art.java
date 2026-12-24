@@ -1,16 +1,22 @@
 package app.alondra;
 
+import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ImageDecoder;
 import android.graphics.Path;
+import android.media.MediaMetadataRetriever;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.LruCache;
 import android.util.Size;
 
+import java.nio.ByteBuffer;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -34,17 +40,44 @@ final class Art {
         POOL.execute(() -> {
             Bitmap b = CACHE.get(key);
             if (b == null) {
-                try {
-                    b = app.getContentResolver().loadThumbnail(
-                            ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, t.albumId), new Size(size, size), null);
-                } catch (Exception | OutOfMemoryError e) {
-                    b = generated(t.album.hashCode(), size);
+                if (t.live()) b = generated(t.title.hashCode(), size);
+                else {
+                    b = real(app, t, size);
+                    if (b == null) b = generated(t.album.hashCode(), size);
                 }
                 CACHE.put(key, b);
             }
             Bitmap done = b;
             MAIN.post(() -> ready.onReady(done));
         });
+    }
+
+    private static Bitmap real(Context app, Track t, int size) {
+        ContentResolver r = app.getContentResolver();
+        Size wanted = new Size(size, size);
+        try {
+            return r.loadThumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, t.albumId), wanted, null);
+        } catch (Exception | OutOfMemoryError ignored) { }
+        MediaMetadataRetriever inside = new MediaMetadataRetriever();
+        try {
+            inside.setDataSource(app, t.uri());
+            byte[] data = inside.getEmbeddedPicture();
+            if (data != null) return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data)), (d, info, s) -> {
+                d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                d.setTargetSampleSize(Math.max(1, Math.min(info.getSize().getWidth(), info.getSize().getHeight()) / size));
+            });
+        } catch (Exception | OutOfMemoryError ignored) {
+        } finally {
+            try { inside.release(); } catch (Exception ignored) { }
+        }
+        try (Cursor c = r.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                new String[]{MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME},
+                MediaStore.Images.Media.RELATIVE_PATH + " = ?", new String[]{t.folder + "/"}, null)) {
+            while (c != null && c.moveToNext())
+                if (c.getString(1) != null && c.getString(1).toLowerCase(Locale.ROOT).matches("(cover|folder|front|portada|album|albumart).*"))
+                    return r.loadThumbnail(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0)), wanted, null);
+        } catch (Exception | OutOfMemoryError ignored) { }
+        return null;
     }
 
     static Bitmap generated(int seed, int size) {

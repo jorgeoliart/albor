@@ -21,6 +21,7 @@ final class Widgets {
             REPEAT = "M4 11 V9 C4 7 5 6 7 6 H20 M17 3 L20 6 L17 9 M20 13 V15 C20 17 19 18 17 18 H4 M7 15 L4 18 L7 21",
             REPEAT_ONE = REPEAT + " M11 10.2 L12.6 9.4 V14.6", LIST = "M4 7 H20 M4 12 H20 M4 17 H13",
             FIND = "M17 10.5 C17 14.1 14.1 17 10.5 17 C6.9 17 4 14.1 4 10.5 C4 6.9 6.9 4 10.5 4 C14.1 4 17 6.9 17 10.5 M15.4 15.4 L20.5 20.5",
+            HEART = "M12 20 C5 15 3 12 3 8.6 C3 5.8 5 4 7.4 4 C9.4 4 11 5 12 6.8 C13 5 14.6 4 16.6 4 C19 4 21 5.8 21 8.6 C21 12 19 15 12 20 Z",
             CLOSE = "M6 6 L18 18 M18 6 L6 18",
             PLAY = "M7 4.5 L19.5 12 L7 19.5 Z", PAUSE = "M6.5 5 H10 V19 H6.5 Z M14 5 H17.5 V19 H14 Z",
             NEXT = "M5 5.5 L15 12 L5 18.5 Z M16.5 5.5 H19 V18.5 H16.5 Z", PREVIOUS = "M19 5.5 L9 12 L19 18.5 Z M5 5.5 H7.5 V18.5 H5 Z";
@@ -31,7 +32,7 @@ final class Widgets {
         private Path path;
         private Paint paint;
         private final float size;
-        private final boolean solid;
+        boolean solid;
 
         Icon(Context c, String shape, String label, int color, float size, boolean solid) {
             super(c);
@@ -261,6 +262,14 @@ final class Widgets {
             window = Curves.arch(gap, gap, w, h, .86f, 0);
             outer = Curves.arch(1, 1, W - 2, H - 2, .86f, 0);
             fillet = Curves.arch(gap - 2.5f, gap - 2.5f, w + 5, h + 5, .86f, 0);
+        }
+
+        /** Imagen que ya viene de otra app. */
+        void show(Bitmap b) {
+            wanted = Long.MIN_VALUE;
+            cover = b;
+            if (b != null) picture.setShader(shader(b, gap, gap, w, h));
+            invalidate();
         }
 
         void show(Track t) {

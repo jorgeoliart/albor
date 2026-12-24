@@ -20,8 +20,11 @@ import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.wifi.WifiManager;
 import android.os.Binder;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 import java.util.ArrayList;
@@ -55,6 +58,11 @@ public final class PlayerService extends Service {
     private long pendingSeek;
     private Bitmap cover;
     private String error;
+    private WifiManager.WifiLock wifi;
+    private long liveSince;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    /** Una emisora que no contesta no debe quedarse «conectando» para siempre. */
+    private final Runnable tooSlow = () -> { if (!ready && live()) failed(); };
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { pause(); }
@@ -64,6 +72,8 @@ public final class PlayerService extends Service {
         super.onCreate();
         audio = getSystemService(AudioManager.class);
         audioSession = audio.generateAudioSessionId();
+        wifi = getApplicationContext().getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "alondra:radio");
+        wifi.setReferenceCounted(false);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes)
                 .setOnAudioFocusChangeListener(this::onFocus).build();
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Música en reproducción", NotificationManager.IMPORTANCE_LOW);
@@ -110,10 +120,12 @@ public final class PlayerService extends Service {
     List<Track> items() { return queue.items(); }
     int index() { return queue.index(); }
     boolean isPlaying() { return wantsToPlay; }
+    boolean live() { return current() != null && current().live(); }
+    boolean connecting() { return wantsToPlay && !ready; }
     boolean shuffle() { return queue.shuffle(); }
     int repeat() { return queue.repeat(); }
-    long duration() { return current() == null ? 0 : ready ? Math.max(0, player.getDuration()) : current().duration; }
-    long position() { return ready ? player.getCurrentPosition() : pendingSeek; }
+    long duration() { return current() == null || live() ? 0 : ready ? Math.max(0, player.getDuration()) : current().duration; }
+    long position() { return live() ? 0 : ready ? player.getCurrentPosition() : pendingSeek; }
     AudioDeviceInfo routedDevice() { return ready && player.isPlaying() ? player.getRoutedDevice() : null; }
 
     /** Devuelve el último error una sola vez. */
@@ -158,7 +170,9 @@ public final class PlayerService extends Service {
 
     private void halt() {
         wantsToPlay = false;
-        if (ready && player.isPlaying()) player.pause();
+        if (live()) release(); // En vivo no se guarda lo ya emitido: al volver se conecta de nuevo.
+        else if (ready && player.isPlaying()) player.pause();
+        wifi.release();
         stopNoisy();
         save();
         changed();
@@ -170,12 +184,13 @@ public final class PlayerService extends Service {
     }
 
     void previous() {
-        if (position() > 4000) { seekTo(0); return; }
+        if (!live() && position() > 4000) { seekTo(0); return; }
         int i = queue.previousIndex();
         if (i >= 0) { failures = 0; load(i, 0, wantsToPlay); }
     }
 
     void seekTo(long ms) {
+        if (live()) return;
         pendingSeek = Math.max(0, ms);
         if (ready) player.seekTo(pendingSeek, MediaPlayer.SEEK_CLOSEST);
         changed();
@@ -213,13 +228,16 @@ public final class PlayerService extends Service {
             player.setOnPreparedListener(p -> {
                 if (p != player) return;
                 ready = true;
+                main.removeCallbacks(tooSlow);
+                liveSince = android.os.SystemClock.elapsedRealtime();
                 if (pendingSeek > 0) p.seekTo(pendingSeek, MediaPlayer.SEEK_CLOSEST);
-                failures = 0;
+                if (!live()) failures = 0;
                 if (wantsToPlay) play(); else changed();
                 prepareFollowing();
             });
             listen(player);
             player.prepareAsync();
+            if (t.live()) { wifi.acquire(); main.postDelayed(tooSlow, 20000); } else wifi.release();
         } catch (Exception e) {
             failed();
             return;
@@ -240,7 +258,7 @@ public final class PlayerService extends Service {
     /** Deja lista la canción siguiente para pasar sin silencio entre pistas. */
     private void prepareFollowing() {
         dropFollowing();
-        if (!ready) return;
+        if (!ready || live()) return;
         int i = queue.nextIndex(true);
         Track t = queue.at(i);
         if (t == null) return;
@@ -276,6 +294,11 @@ public final class PlayerService extends Service {
     }
 
     private void finished() {
+        if (live()) { // Se cortó la emisión: se reintenta un par de veces.
+            if (ready && android.os.SystemClock.elapsedRealtime() - liveSince > 60000) failures = 0;
+            if (++failures <= 2) { int f = failures; load(queue.index(), 0, true); failures = f; } else failed();
+            return;
+        }
         if (following != null && followingReady) {
             MediaPlayer old = player;
             player = following;
@@ -302,7 +325,8 @@ public final class PlayerService extends Service {
 
     private void failed() {
         Track t = queue.current();
-        error = "No se pudo reproducir «" + (t == null ? "esta canción" : t.title) + "».";
+        error = t != null && t.live() ? "No se pudo conectar con «" + t.title + "»." : "No se pudo reproducir «" + (t == null ? "esta canción" : t.title) + "».";
+        if (t != null && t.live()) { release(); halt(); return; }
         boolean keep = wantsToPlay;
         release();
         failures++;
@@ -314,6 +338,7 @@ public final class PlayerService extends Service {
     private void release() {
         dropFollowing();
         ready = false;
+        main.removeCallbacks(tooSlow);
         if (player != null) player.release();
         player = null;
     }
@@ -353,8 +378,8 @@ public final class PlayerService extends Service {
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_STOP | PlaybackState.ACTION_SKIP_TO_NEXT
-                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
-                .setState(t == null ? PlaybackState.STATE_NONE : wantsToPlay ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS | (live() ? 0 : PlaybackState.ACTION_SEEK_TO))
+                .setState(t == null ? PlaybackState.STATE_NONE : live() && connecting() ? PlaybackState.STATE_BUFFERING : wantsToPlay ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         position(), wantsToPlay ? 1f : 0f).build());
         if (t != null) {
             MediaMetadata.Builder m = new MediaMetadata.Builder()
@@ -402,7 +427,7 @@ public final class PlayerService extends Service {
     // ---- «Seguir escuchando» ----
 
     private void save() {
-        if (queue.isEmpty()) return;
+        if (queue.isEmpty() || live()) return;
         StringBuilder ids = new StringBuilder();
         for (Track t : queue.items()) ids.append(ids.length() == 0 ? "" : ",").append(t.id);
         getSharedPreferences("cola", MODE_PRIVATE).edit().putString("ids", ids.toString()).putInt("i", queue.index())

@@ -9,9 +9,18 @@ final class Track {
     final int number;
     final String title, artist, album, folder, mime;
     final boolean onSdCard;
+    /** Solo en emisoras: dirección en vivo e identificador del directorio. */
+    final String stream, station;
 
     Track(long id, String title, String artist, String album, long albumId, long duration, int number,
           String folder, String mime, boolean onSdCard) {
+        this(id, title, artist, album, albumId, duration, number, folder, mime, onSdCard, null, null);
+    }
+
+    private Track(long id, String title, String artist, String album, long albumId, long duration, int number,
+          String folder, String mime, boolean onSdCard, String stream, String station) {
+        this.stream = stream;
+        this.station = station;
         this.id = id;
         this.title = title;
         this.artist = artist;
@@ -24,7 +33,14 @@ final class Track {
         this.onSdCard = onSdCard;
     }
 
-    Uri uri() { return ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id); }
+    static Track station(String uuid, String name, String place, String detail, String url) {
+        long id = -1 - (uuid.hashCode() & 0xFFFFFFFFL);
+        return new Track(id, name, place, detail, id, 0, 0, "", "", false, url, uuid);
+    }
+
+    boolean live() { return stream != null; }
+
+    Uri uri() { return stream != null ? Uri.parse(stream) : ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id); }
 
     static String time(long ms) {
         long s = Math.max(0, ms) / 1000;
