@@ -51,12 +51,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements PlayerService.Listener {
-    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6, TONE = 7, SURPRISE = 8;
+    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6, TONE = 7, SURPRISE = 8, FIXES = 9;
     private static final String MUSIC = android.os.Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final FrameLayout[] pages = new FrameLayout[9];
+    private final FrameLayout[] pages = new FrameLayout[10];
     private int page = HOME, before = HOME;
     private PlayerService player;
     private Library library = Library.empty();
@@ -111,9 +111,11 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private static final String[] WAYS = {"Cerca", "Un paso al costado", "Lo opuesto"};
     private final FrameLayout[] ways = new FrameLayout[3];
     private final TextView[] wayWords = new TextView[3];
-    private Button startButton, clearHistory, another, mismatch;
+    private Button startButton, clearHistory, another, mismatch, openFixes, shareFixes;
     private TextView startWord, surpriseWord, historyWord, whyWord;
-    private ListView startList;
+    private ListView startList, fixList;
+    private TextView fixEmpty;
+    private final FixRows fixAdapter = new FixRows();
     private final Choices startAdapter = new Choices();
     private int surpriseAsk, lastWay = Compass.NEAR;
     private boolean surprising;
@@ -194,6 +196,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         buildLink(pages[LINK]);
         buildTone(pages[TONE]);
         buildSurprise(pages[SURPRISE]);
+        buildFixes(pages[FIXES]);
         setContentView(root);
         if (!allowed()) requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
                 ? new String[]{MUSIC, Manifest.permission.POST_NOTIFICATIONS} : new String[]{MUSIC}, 1);
@@ -248,6 +251,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         else if (page == TONE) go(SOUND);
         else if (page == SURPRISE && startList.getVisibility() == View.VISIBLE) pickStart(false);
         else if (page == SURPRISE) go(RADIO);
+        else if (page == FIXES) go(SURPRISE);
         else if (page == NOW) go(before);
         else if (page != HOME) go(HOME);
         else moveTaskToBack(true);
@@ -288,6 +292,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (next == LINK) showLink();
         if (next == TONE) openTone();
         if (next == SURPRISE) openSurprise();
+        if (next == FIXES) showFixes();
         showPosition();
     }
 
@@ -633,10 +638,11 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         historyWord.setSingleLine(false);
         historyWord.setLineSpacing(0, 1.2f);
         Ui.put(p, historyWord, 40, 590, 280, 60);
-        clearHistory = Ui.put(p, Widgets.outline(this, "Borrar historial", false), 90, 664, 180, 44);
-        clearHistory.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setMessage("¿Borrar el historial de radio? Tus favoritas y tus «No coincide» se quedan.")
-                .setNeutralButton("Olvidar «No coincide»", (d, w) -> { radio.journal().forgive(); showSurprise(); })
+        clearHistory = Ui.put(p, Widgets.outline(this, "Borrar historial", false), 32, 664, 144, 44);
+        clearHistory.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setMessage("¿Borrar el historial de radio? Tus favoritas y tus correcciones se quedan.")
                 .setNegativeButton("Cancelar", null).setPositiveButton("Borrar", (d, w) -> { radio.journal().clear(); showSurprise(); }).show());
+        openFixes = Ui.put(p, Widgets.outline(this, "", false), 184, 664, 144, 44);
+        openFixes.setOnClickListener(v -> go(FIXES));
         startList = Ui.put(p, plainList(), 26, 172, 308, 548);
         startList.setAdapter(startAdapter);
         startList.setOnItemClickListener((a, v, i, id) -> { radio.chooseStart(startAdapter.items.get(i).key); pickStart(false); });
@@ -962,6 +968,50 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         radioRetry.setVisibility(error != null ? View.VISIBLE : View.GONE);
     }
 
+    private void buildFixes(FrameLayout p) {
+        Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, Ui.text(this, "Mis correcciones", 24, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
+        fixList = Ui.put(p, plainList(), 26, 92, 308, 490);
+        fixList.setAdapter(fixAdapter);
+        fixList.setOnItemClickListener((a, v, i, id) -> editFix(fixAdapter.items.get(i)));
+        fixEmpty = Ui.text(this, "Aún no tienes correcciones.\nCuando una sorpresa no suene a lo que dice, toca «No coincide».", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        fixEmpty.setSingleLine(false);
+        fixEmpty.setLineSpacing(0, 1.25f);
+        Ui.put(p, fixEmpty, 44, 230, 272, 110);
+        TextView note = Ui.text(this, "Se comparte solo esta lista: emisoras y géneros. Nada de tu historial, y tú eliges a quién.", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        note.setSingleLine(false);
+        note.setLineSpacing(0, 1.2f);
+        Ui.put(p, note, 36, 592, 288, 56);
+        shareFixes = Ui.put(p, Widgets.outline(this, "Compartir", true), 90, 664, 180, 44);
+        shareFixes.setOnClickListener(v -> {
+            List<Fixes.Fix> out = new ArrayList<>();
+            for (Fixes.Fix f : fixAdapter.items) out.add(new Fixes.Fix(f.station, f.name, f.country.isEmpty() ? "" : Radio.countryName(f.country), f.expected, f.heard));
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "Correcciones de Alondra").putExtra(Intent.EXTRA_TEXT, Fixes.share(out)), "Compartir correcciones"));
+        });
+    }
+
+    private void showFixes() {
+        fixAdapter.items = radio.journal().fixes();
+        fixAdapter.notifyDataSetChanged();
+        boolean none = fixAdapter.items.isEmpty();
+        fixList.setVisibility(none ? View.GONE : View.VISIBLE);
+        fixEmpty.setVisibility(none ? View.VISIBLE : View.GONE);
+        enable(shareFixes, !none);
+    }
+
+    /** Decir qué sonaba es opcional; también se puede quitar la corrección. */
+    private void editFix(Fixes.Fix f) {
+        List<String> names = new ArrayList<>();
+        names.add("No lo sé");
+        for (Compass.Genre g : Compass.genres()) if (!g.name.equals(f.expected)) names.add(g.name);
+        new android.app.AlertDialog.Builder(this).setTitle("¿Qué sonaba en " + f.name + "?")
+                .setItems(names.toArray(new String[0]), (d, i) -> { radio.journal().heard(f.station, i == 0 ? "" : names.get(i)); showFixes(); })
+                .setNeutralButton("Quitar corrección", (d, w) -> { radio.journal().forgive(f.station); showFixes(); })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
     private void openSurprise() {
         surpriseWord.setText("");
         pickStart(false);
@@ -975,7 +1025,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         startAdapter.chosen = radio.chosenStart();
         startAdapter.notifyDataSetChanged();
         startList.setVisibility(open ? View.VISIBLE : View.GONE);
-        for (View v : new View[]{ways[0], ways[1], ways[2], surpriseWord, historyWord, clearHistory}) v.setVisibility(open ? View.GONE : View.VISIBLE);
+        for (View v : new View[]{ways[0], ways[1], ways[2], surpriseWord, historyWord, clearHistory, openFixes}) v.setVisibility(open ? View.GONE : View.VISIBLE);
         showSurprise();
     }
 
@@ -992,8 +1042,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         int n = radio.journal().stations();
         historyWord.setText(n == 0 ? "Una emisora cuenta tras 3 minutos de escucha.\nEl historial se queda en este teléfono." : (n == 1 ? "1 emisora escuchada." : n + " emisoras escuchadas.") + "\nEl historial se queda en este teléfono.");
         int off = radio.journal().rejected().size();
-        if (off > 0) historyWord.append("\n" + (off == 1 ? "1 marcada" : off + " marcadas") + " «No coincide».");
-        enable(clearHistory, off > 0 || !radio.journal().isEmpty());
+        openFixes.setText(off == 0 ? "Correcciones" : "Correcciones · " + off);
+        enable(clearHistory, !radio.journal().isEmpty());
     }
 
     private static String some(List<String> names) { return String.join(", ", names.subList(0, Math.min(3, names.size()))) + (names.size() > 3 ? "…" : ""); }
@@ -1357,6 +1407,26 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             ((TextView) f.getChildAt(0)).setText(c.label);
             ((TextView) f.getChildAt(0)).setTextColor(on ? Ui.ACCENT : Ui.TEXT);
             ((TextView) f.getChildAt(1)).setText(on ? "Elegido" : c.detail);
+            return f;
+        }
+    }
+
+    private final class FixRows extends BaseAdapter {
+        List<Fixes.Fix> items = new ArrayList<>();
+        @Override public int getCount() { return items.size(); }
+        @Override public Object getItem(int i) { return items.get(i); }
+        @Override public long getItemId(int i) { return i; }
+        @Override public View getView(int i, View old, ViewGroup parent) {
+            FrameLayout f = (FrameLayout) old;
+            if (f == null) {
+                f = new FrameLayout(MainActivity.this);
+                Ui.put(f, Ui.text(MainActivity.this, "", 15, 600, Ui.TEXT, Gravity.START), 8, 8, 292, 22);
+                Ui.put(f, Ui.text(MainActivity.this, "", 13, 400, Ui.MUTED, Gravity.START), 8, 31, 292, 19);
+                f.setLayoutParams(new ListView.LayoutParams(-1, Ui.px(58)));
+            }
+            Fixes.Fix x = items.get(i);
+            ((TextView) f.getChildAt(0)).setText(x.name);
+            ((TextView) f.getChildAt(1)).setText("No era " + Compass.said(x.expected) + (x.heard.isEmpty() ? " · ¿qué sonaba?" : " · sonaba " + Compass.said(x.heard)));
             return f;
         }
     }

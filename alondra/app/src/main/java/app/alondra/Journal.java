@@ -38,14 +38,35 @@ final class Journal {
         for (int i = 0; i < old.length(); i++) if (old.optJSONObject(i) != null && !old.optJSONObject(i).optString("id").equals(t.station)) now.put(old.optJSONObject(i));
         saved.edit().putString("oidas", now.toString()).apply();
         try {
-            fixes.edit().putString(t.station, new JSONObject().put("nombre", t.title).put("pais", t.country).put("esperado", t.aim).put("dice", t.genres).toString()).apply();
+            fixes.edit().putString(t.station, new JSONObject().put("nombre", t.title).put("pais", t.country).put("esperado", t.aim).put("dice", t.genres).put("sonaba", "").toString()).apply();
         } catch (JSONException ignored) {
             // No se pudo anotar: la emisora podría volver a salir.
         }
     }
 
     Set<String> rejected() { return new HashSet<>(fixes.getAll().keySet()); }
-    void forgive() { fixes.edit().clear().apply(); }
+
+    /** Las correcciones de esta persona, por nombre de emisora. */
+    List<Fixes.Fix> fixes() {
+        List<Fixes.Fix> out = new ArrayList<>();
+        for (java.util.Map.Entry<String, ?> e : fixes.getAll().entrySet()) {
+            try {
+                JSONObject o = new JSONObject(String.valueOf(e.getValue()));
+                if (Compass.genre(o.optString("esperado")) != null) out.add(new Fixes.Fix(e.getKey(), o.optString("nombre"), o.optString("pais"), o.optString("esperado"), o.optString("sonaba")));
+            } catch (JSONException ignored) {
+                // Una nota dañada no impide ver las demás.
+            }
+        }
+        out.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+        return out;
+    }
+
+    void heard(String station, String genre) {
+        try { fixes.edit().putString(station, new JSONObject(fixes.getString(station, "{}")).put("sonaba", genre).toString()).apply(); }
+        catch (JSONException ignored) { /* Queda como estaba. */ }
+    }
+
+    void forgive(String station) { fixes.edit().remove(station).apply(); }
 
     /** Emisoras que ya sonaron por sorpresa: no se repiten pronto. */
     synchronized void offer(String station) { push("dadas", station, OFFERED); }

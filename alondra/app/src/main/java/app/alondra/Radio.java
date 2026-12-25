@@ -55,8 +55,20 @@ final class Radio {
 
     private final File store;
     private final Journal journal;
+    private final Fixes approved;
 
-    Radio(Context c) { journal = new Journal(c); store = new File(c.getCacheDir(), "emisoras"); saved = c.getSharedPreferences("radio", Context.MODE_PRIVATE); }
+    Radio(Context c) { approved = new Fixes(asset(c)); journal = new Journal(c); store = new File(c.getCacheDir(), "emisoras"); saved = c.getSharedPreferences("radio", Context.MODE_PRIVATE); }
+
+    private static String asset(Context c) {
+        try (InputStream in = c.getAssets().open("correcciones.txt")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        }
+    }
 
     void close() { net.shutdownNow(); lines.shutdownNow(); }
 
@@ -163,12 +175,12 @@ final class Radio {
         return codec + (rate > 0 ? (codec.isEmpty() ? "" : " · ") + rate + " kbps" : "");
     }
 
-    private static Track track(JSONObject o, String place, String detail) throws JSONException {
+    private Track track(JSONObject o, String place, String detail) throws JSONException {
         return Track.station(o.getString("stationuuid"), o.optString("name", "Emisora").trim().replaceAll("\\s+", " "), place, detail, direct(o.getString("url_resolved")),
-                String.join(",", Compass.of(o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", ""))), o.optString("countrycode", ""));
+                String.join(",", approved.apply(o.optString("stationuuid"), Compass.of(o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", "")))), o.optString("countrycode", ""));
     }
 
-    private static List<Track> tracks(List<JSONObject> found) throws JSONException {
+    private List<Track> tracks(List<JSONObject> found) throws JSONException {
         List<Track> out = new ArrayList<>();
         for (JSONObject o : found) {
             String code = o.optString("countrycode", ""), state = o.optString("state", "").trim();
@@ -287,7 +299,7 @@ final class Radio {
                 c = (HttpURLConnection) new URL(server + path).openConnection();
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(15000);
-                c.setRequestProperty("User-Agent", "Alondra/0.5");
+                c.setRequestProperty("User-Agent", "Alondra/0.6");
                 if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] b = new byte[16384];
@@ -419,7 +431,7 @@ final class Radio {
             out.addAll(stations(filters, 60));
         } else out.addAll(byTags(tags, ""));
         out.removeIf(o -> Compass.spoken(o.optString("name", ""), o.optString("tags", ""))
-                || !Compass.belongs(genre, o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", "")));
+                || approved.wrong(o.optString("stationuuid"), genre) || !Compass.belongs(genre, o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", "")));
         for (JSONObject o : out) if (Compass.special(genre, o.optString("name", ""), o.optString("tags", ""))) special.add(o.optString("stationuuid"));
         return out;
     }

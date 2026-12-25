@@ -1,0 +1,1 @@
+# Correcciones aprobadas: emisora|género que no era|género que sonaba. Las escribe alondra/correcciones.mjs
