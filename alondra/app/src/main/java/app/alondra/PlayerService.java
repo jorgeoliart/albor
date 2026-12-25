@@ -61,6 +61,11 @@ public final class PlayerService extends Service {
     private WifiManager.WifiLock wifi;
     private Tone tone;
     private long liveSince;
+    private Journal journal;
+    /** Con una sorpresa, si una emisora no conecta se prueba la siguiente. */
+    private boolean hunting;
+    private static final long LISTENED = 180000;
+    private final Runnable listened = () -> { if (ready && live() && wantsToPlay) journal.hear(current()); };
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Una emisora que no contesta no debe quedarse «conectando» para siempre. */
     private final Runnable tooSlow = () -> { if (!ready && live()) failed(); };
@@ -74,6 +79,7 @@ public final class PlayerService extends Service {
         audio = getSystemService(AudioManager.class);
         audioSession = audio.generateAudioSessionId();
         tone = new Tone(this, audioSession);
+        journal = new Journal(this);
         wifi = getApplicationContext().getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "alondra:radio");
         wifi.setReferenceCounted(false);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes)
@@ -137,9 +143,19 @@ public final class PlayerService extends Service {
 
     void playList(List<Track> tracks, int start) {
         if (tracks.isEmpty()) return;
+        hunting = false;
         queue.set(tracks, start);
         failures = 0;
         load(queue.index(), 0, true);
+    }
+
+    void playSurprise(List<Track> stations) {
+        if (stations.isEmpty()) return;
+        queue.setShuffle(false);
+        queue.set(stations, 0);
+        failures = 0;
+        hunting = true;
+        load(0, 0, true);
     }
 
     void playShuffled(List<Track> tracks) {
@@ -233,6 +249,11 @@ public final class PlayerService extends Service {
                 if (p != player) return;
                 ready = true;
                 main.removeCallbacks(tooSlow);
+                hunting = false;
+                if (live()) {
+                    if (!current().why.isEmpty()) journal.offer(current().station);
+                    main.postDelayed(listened, LISTENED);
+                }
                 liveSince = android.os.SystemClock.elapsedRealtime();
                 if (pendingSeek > 0) p.seekTo(pendingSeek, MediaPlayer.SEEK_CLOSEST);
                 if (!live()) failures = 0;
@@ -241,7 +262,7 @@ public final class PlayerService extends Service {
             });
             listen(player);
             player.prepareAsync();
-            if (t.live()) { wifi.acquire(); main.postDelayed(tooSlow, 20000); } else wifi.release();
+            if (t.live()) { wifi.acquire(); main.postDelayed(tooSlow, hunting ? 10000 : 20000); } else wifi.release();
         } catch (Exception e) {
             failed();
             return;
@@ -330,6 +351,12 @@ public final class PlayerService extends Service {
     private void failed() {
         Track t = queue.current();
         error = t != null && t.live() ? "No se pudo conectar con «" + t.title + "»." : "No se pudo reproducir «" + (t == null ? "esta canción" : t.title) + "».";
+        if (hunting && wantsToPlay && queue.at(queue.index() + 1) != null) {
+            error = null;
+            load(queue.index() + 1, 0, true);
+            return;
+        }
+        hunting = false;
         if (t != null && t.live()) { release(); halt(); return; }
         boolean keep = wantsToPlay;
         release();
@@ -343,6 +370,7 @@ public final class PlayerService extends Service {
         dropFollowing();
         ready = false;
         main.removeCallbacks(tooSlow);
+        main.removeCallbacks(listened);
         if (player != null) player.release();
         player = null;
     }

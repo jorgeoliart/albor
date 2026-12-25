@@ -51,12 +51,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements PlayerService.Listener {
-    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6, TONE = 7;
+    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6, TONE = 7, SURPRISE = 8;
     private static final String MUSIC = android.os.Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final FrameLayout[] pages = new FrameLayout[8];
+    private final FrameLayout[] pages = new FrameLayout[9];
     private int page = HOME, before = HOME;
     private PlayerService player;
     private Library library = Library.empty();
@@ -107,6 +107,16 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private final Songs stationAdapter = new Songs();
     private final Choices choiceAdapter = new Choices();
     private final Runnable radioLookup = this::loadRadio;
+    // «Sorpréndeme»
+    private static final String[] WAYS = {"Cerca", "Un paso al costado", "Lo opuesto"};
+    private final FrameLayout[] ways = new FrameLayout[3];
+    private final TextView[] wayWords = new TextView[3];
+    private Button startButton, clearHistory, another, mismatch;
+    private TextView startWord, surpriseWord, historyWord, whyWord;
+    private ListView startList;
+    private final Choices startAdapter = new Choices();
+    private int surpriseAsk, lastWay = Compass.NEAR;
+    private boolean surprising;
     // Spotify y otras apps
     private Remote remote;
     private String linked = Remote.SPOTIFY;
@@ -183,6 +193,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         buildRadio(pages[RADIO]);
         buildLink(pages[LINK]);
         buildTone(pages[TONE]);
+        buildSurprise(pages[SURPRISE]);
         setContentView(root);
         if (!allowed()) requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
                 ? new String[]{MUSIC, Manifest.permission.POST_NOTIFICATIONS} : new String[]{MUSIC}, 1);
@@ -235,6 +246,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         else if (page == RADIO && picking != NOTHING) pick(NOTHING);
         else if (page == QUEUE) go(NOW);
         else if (page == TONE) go(SOUND);
+        else if (page == SURPRISE && startList.getVisibility() == View.VISIBLE) pickStart(false);
+        else if (page == SURPRISE) go(RADIO);
         else if (page == NOW) go(before);
         else if (page != HOME) go(HOME);
         else moveTaskToBack(true);
@@ -274,6 +287,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (next == RADIO && (!radioLoaded || radioTab == FAVORITES)) loadRadio();
         if (next == LINK) showLink();
         if (next == TONE) openTone();
+        if (next == SURPRISE) openSurprise();
         showPosition();
     }
 
@@ -515,6 +529,20 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             say(radio.toggleFavorite(player.current()) ? "Guardada en Favoritas" : "Quitada de Favoritas");
             showHeart(player.current());
         });
+        whyWord = Ui.text(this, "", 12.5f, 400, Ui.TEXT, Gravity.CENTER_HORIZONTAL);
+        whyWord.setSingleLine(false);
+        whyWord.setMaxLines(4);
+        whyWord.setLineSpacing(0, 1.1f);
+        Ui.put(p, whyWord, 28, 484, 304, 64);
+        another = Ui.put(p, Widgets.outline(this, "Otra sorpresa", true), 186, 660, 132, 44);
+        another.setOnClickListener(v -> surprise(lastWay));
+        mismatch = Ui.put(p, Widgets.outline(this, "No coincide", false), 50, 660, 128, 44);
+        mismatch.setOnClickListener(v -> {
+            if (player == null || player.current() == null || player.current().aim.isEmpty()) return;
+            radio.journal().reject(player.current());
+            say("Anotado. No volverá a salir por sorpresa.");
+            surprise(lastWay);
+        });
         quality = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 60, 662, 240, 20);
         route = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 60, 682, 240, 20);
     }
@@ -570,7 +598,49 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Ui.put(p, radioEmpty, 48, 230, 264, 110);
         radioRetry = Ui.put(p, Widgets.outline(this, "Intentar de nuevo", true), 80, 352, 200, 46);
         radioRetry.setOnClickListener(v -> loadRadio());
-        Ui.put(p, Widgets.outline(this, "Abrir Radio Garden", false), 60, 672, 240, 46).setOnClickListener(v -> openGarden());
+        Ui.put(p, Widgets.outline(this, "Sorpréndeme", true), 32, 672, 152, 46).setOnClickListener(v -> go(SURPRISE));
+        Ui.put(p, Widgets.outline(this, "Radio Garden", false), 192, 672, 136, 46).setOnClickListener(v -> openGarden());
+    }
+
+    private void buildSurprise(FrameLayout p) {
+        Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, Ui.text(this, "Sorpréndeme", 26, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
+        startWord = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.START), 32, 92, 296, 18);
+        startButton = Ui.put(p, Widgets.outline(this, "", false), 32, 116, 296, 44);
+        startButton.setOnClickListener(v -> pickStart(startList.getVisibility() != View.VISIBLE));
+        for (int i = 0; i < 3; i++) {
+            int way = i;
+            FrameLayout f = ways[i] = new FrameLayout(this);
+            android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
+            edge.setCornerRadius(20 * Ui.scale);
+            edge.setStroke(Ui.px(1.4f), Ui.SOFT);
+            f.setBackground(edge);
+            f.setForeground(Ui.touch(20));
+            f.setOnClickListener(v -> surprise(way));
+            Ui.put(f, Ui.text(this, WAYS[i], 18, 600, Ui.LINE, Gravity.START), 20, 14, 256, 24);
+            wayWords[i] = Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.START);
+            wayWords[i].setSingleLine(false);
+            wayWords[i].setMaxLines(2);
+            wayWords[i].setGravity(Gravity.START | Gravity.TOP);
+            Ui.put(f, wayWords[i], 20, 42, 256, 38);
+            Ui.put(p, f, 32, 184 + 106 * i, 296, 94);
+        }
+        surpriseWord = Ui.text(this, "", 14, 600, Ui.LINE, Gravity.CENTER_HORIZONTAL);
+        surpriseWord.setSingleLine(false);
+        Ui.put(p, surpriseWord, 32, 506, 296, 44);
+        historyWord = Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        historyWord.setSingleLine(false);
+        historyWord.setLineSpacing(0, 1.2f);
+        Ui.put(p, historyWord, 40, 590, 280, 60);
+        clearHistory = Ui.put(p, Widgets.outline(this, "Borrar historial", false), 90, 664, 180, 44);
+        clearHistory.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setMessage("¿Borrar el historial de radio? Tus favoritas y tus «No coincide» se quedan.")
+                .setNeutralButton("Olvidar «No coincide»", (d, w) -> { radio.journal().forgive(); showSurprise(); })
+                .setNegativeButton("Cancelar", null).setPositiveButton("Borrar", (d, w) -> { radio.journal().clear(); showSurprise(); }).show());
+        startList = Ui.put(p, plainList(), 26, 172, 308, 548);
+        startList.setAdapter(startAdapter);
+        startList.setOnItemClickListener((a, v, i, id) -> { radio.chooseStart(startAdapter.items.get(i).key); pickStart(false); });
+        startList.setVisibility(View.GONE);
     }
 
     private void buildLink(FrameLayout p) {
@@ -892,6 +962,70 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         radioRetry.setVisibility(error != null ? View.VISIBLE : View.GONE);
     }
 
+    private void openSurprise() {
+        surpriseWord.setText("");
+        pickStart(false);
+        radio.learnFavorites((ok, error) -> { if (page == SURPRISE) showSurprise(); });
+    }
+
+    private void pickStart(boolean open) {
+        startAdapter.items = new ArrayList<>();
+        startAdapter.items.add(new Radio.Choice("", "Según lo que escucho", ""));
+        for (Compass.Genre g : Compass.genres()) startAdapter.items.add(new Radio.Choice(g.name, g.name, ""));
+        startAdapter.chosen = radio.chosenStart();
+        startAdapter.notifyDataSetChanged();
+        startList.setVisibility(open ? View.VISIBLE : View.GONE);
+        for (View v : new View[]{ways[0], ways[1], ways[2], surpriseWord, historyWord, clearHistory}) v.setVisibility(open ? View.GONE : View.VISIBLE);
+        showSurprise();
+    }
+
+    private void showSurprise() {
+        String from = radio.start();
+        boolean set = !from.isEmpty(), chosen = !radio.chosenStart().isEmpty();
+        startWord.setText(!set ? "Elige un género para empezar" : chosen ? "Partimos del género que elegiste" : radio.journal().genres().isEmpty() ? "Partimos de tus emisoras favoritas" : "Partimos de lo que escuchas y tus favoritas");
+        startButton.setText(set ? from + " ▾" : "Elegir género ▾");
+        wayWords[0].setText(set ? "Más " + Compass.said(from) + ", en una emisora que no conoces" : "Tu género, en una emisora que no conoces");
+        List<String> kin = set ? Compass.kin(from) : null, far = set ? Compass.targets(from, Compass.FAR) : null;
+        wayWords[1].setText(set ? "Géneros emparentados: " + some(kin) : "Un género emparentado con el tuyo");
+        wayWords[2].setText(set ? "Lo más lejano en el mapa: " + some(far) : "Lo más lejano en el mapa de géneros");
+        for (FrameLayout f : ways) enable(f, set && !surprising);
+        int n = radio.journal().stations();
+        historyWord.setText(n == 0 ? "Una emisora cuenta tras 3 minutos de escucha.\nEl historial se queda en este teléfono." : (n == 1 ? "1 emisora escuchada." : n + " emisoras escuchadas.") + "\nEl historial se queda en este teléfono.");
+        int off = radio.journal().rejected().size();
+        if (off > 0) historyWord.append("\n" + (off == 1 ? "1 marcada" : off + " marcadas") + " «No coincide».");
+        enable(clearHistory, off > 0 || !radio.journal().isEmpty());
+    }
+
+    private static String some(List<String> names) { return String.join(", ", names.subList(0, Math.min(3, names.size()))) + (names.size() > 3 ? "…" : ""); }
+
+    private void surprise(int way) {
+        String from = radio.start();
+        if (surprising || from.isEmpty()) return;
+        lastWay = way;
+        surprising = true;
+        int ask = ++surpriseAsk;
+        surpriseWord.setText("Buscando una sorpresa…");
+        another.setText("Buscando…");
+        enable(another, false);
+        enable(mismatch, false);
+        showSurprise();
+        radio.surprise(from, way, (found, error) -> {
+            if (ask != surpriseAsk) return;
+            surprising = false;
+            another.setText("Otra sorpresa");
+            enable(another, true);
+            enable(mismatch, true);
+            boolean none = error != null || found.isEmpty();
+            String problem = error != null ? error + " Revisa el Wi-Fi." : "No encontré emisoras. Prueba otro camino.";
+            surpriseWord.setText(none ? problem : "");
+            showSurprise();
+            if (none) { if (page != SURPRISE) say(problem); return; }
+            if (player == null || page != SURPRISE && page != NOW) return; // Se fue a hacer otra cosa.
+            player.playSurprise(found);
+            if (page == SURPRISE) openNow();
+        });
+    }
+
     private void showHeart(Track t) {
         boolean on = radio.isFavorite(t);
         heart.solid = on;
@@ -969,6 +1103,14 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             for (View v : new View[]{whip, shuffle, repeat}) v.setVisibility(live ? View.INVISIBLE : View.VISIBLE);
             heart.setVisibility(live ? View.VISIBLE : View.INVISIBLE);
             if (live) showHeart(t);
+            boolean surprise = !t.why.isEmpty();
+            whyWord.setText(t.why);
+            whyWord.setVisibility(surprise ? View.VISIBLE : View.GONE);
+            another.setVisibility(surprise ? View.VISIBLE : View.GONE);
+            mismatch.setVisibility(another.getVisibility());
+            quality.setVisibility(surprise ? View.GONE : View.VISIBLE);
+            route.setVisibility(quality.getVisibility());
+            elapsed.setTranslationY(surprise ? Ui.px(10) : 0);
             if (nowId != t.id) {
                 nowId = t.id;
                 quality.setText(live ? t.album : "");

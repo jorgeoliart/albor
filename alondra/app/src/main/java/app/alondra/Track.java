@@ -11,14 +11,20 @@ final class Track {
     final boolean onSdCard;
     /** Solo en emisoras: dirección en vivo e identificador del directorio. */
     final String stream, station;
+    /** Solo en emisoras: géneros del mapa separados por comas, código de país y por qué se eligió y a qué género apuntaba (vacíos si no fue sorpresa). */
+    final String genres, country, why, aim;
 
     Track(long id, String title, String artist, String album, long albumId, long duration, int number,
           String folder, String mime, boolean onSdCard) {
-        this(id, title, artist, album, albumId, duration, number, folder, mime, onSdCard, null, null);
+        this(id, title, artist, album, albumId, duration, number, folder, mime, onSdCard, null, null, "", "", "", "");
     }
 
     private Track(long id, String title, String artist, String album, long albumId, long duration, int number,
-          String folder, String mime, boolean onSdCard, String stream, String station) {
+          String folder, String mime, boolean onSdCard, String stream, String station, String genres, String country, String why, String aim) {
+        this.aim = aim;
+        this.genres = genres;
+        this.country = country;
+        this.why = why;
         this.stream = stream;
         this.station = station;
         this.id = id;
@@ -33,9 +39,15 @@ final class Track {
         this.onSdCard = onSdCard;
     }
 
-    static Track station(String uuid, String name, String place, String detail, String url) {
+    static Track station(String uuid, String name, String place, String detail, String url) { return station(uuid, name, place, detail, url, "", ""); }
+
+    static Track station(String uuid, String name, String place, String detail, String url, String genres, String country) {
         long id = -1 - (uuid.hashCode() & 0xFFFFFFFFL);
-        return new Track(id, name, place, detail, id, 0, 0, "", "", false, url, uuid);
+        return new Track(id, name, place, detail, id, 0, 0, "", "", false, url, uuid, genres, country, "", "");
+    }
+
+    Track because(String why, String aim) {
+        return new Track(id, title, artist, album, albumId, duration, number, folder, mime, onSdCard, stream, station, genres, country, why, aim);
     }
 
     boolean live() { return stream != null; }

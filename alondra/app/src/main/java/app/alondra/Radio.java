@@ -54,8 +54,9 @@ final class Radio {
     private final SharedPreferences saved;
 
     private final File store;
+    private final Journal journal;
 
-    Radio(Context c) { store = new File(c.getCacheDir(), "emisoras"); saved = c.getSharedPreferences("radio", Context.MODE_PRIVATE); }
+    Radio(Context c) { journal = new Journal(c); store = new File(c.getCacheDir(), "emisoras"); saved = c.getSharedPreferences("radio", Context.MODE_PRIVATE); }
 
     void close() { net.shutdownNow(); lines.shutdownNow(); }
 
@@ -163,7 +164,8 @@ final class Radio {
     }
 
     private static Track track(JSONObject o, String place, String detail) throws JSONException {
-        return Track.station(o.getString("stationuuid"), o.optString("name", "Emisora").trim().replaceAll("\\s+", " "), place, detail, direct(o.getString("url_resolved")));
+        return Track.station(o.getString("stationuuid"), o.optString("name", "Emisora").trim().replaceAll("\\s+", " "), place, detail, direct(o.getString("url_resolved")),
+                String.join(",", Compass.of(o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", ""))), o.optString("countrycode", ""));
     }
 
     private static List<Track> tracks(List<JSONObject> found) throws JSONException {
@@ -285,7 +287,7 @@ final class Radio {
                 c = (HttpURLConnection) new URL(server + path).openConnection();
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(15000);
-                c.setRequestProperty("User-Agent", "Alondra/0.3");
+                c.setRequestProperty("User-Agent", "Alondra/0.5");
                 if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] b = new byte[16384];
@@ -313,7 +315,7 @@ final class Radio {
             JSONArray a = new JSONArray(saved.getString("favoritas", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(Track.station(o.getString("id"), o.getString("n"), o.getString("p"), o.getString("d"), o.getString("u")));
+                out.add(Track.station(o.getString("id"), o.getString("n"), o.getString("p"), o.getString("d"), o.getString("u"), o.optString("g"), o.optString("c")));
             }
         } catch (JSONException ignored) {
             // Lista dañada: se muestra vacía y la próxima favorita la reescribe.
@@ -326,17 +328,110 @@ final class Radio {
         return false;
     }
 
-    boolean toggleFavorite(Track t) {
+    synchronized boolean toggleFavorite(Track t) {
         List<Track> all = favorites();
         boolean removed = all.removeIf(f -> f.station.equals(t.station));
         if (!removed) all.add(0, t);
+        keepFavorites(all);
+        return !removed;
+    }
+
+    private void keepFavorites(List<Track> all) {
         JSONArray a = new JSONArray();
         try {
-            for (Track f : all) a.put(new JSONObject().put("id", f.station).put("n", f.title).put("p", f.artist).put("d", f.album).put("u", f.stream));
+            for (Track f : all) a.put(new JSONObject().put("id", f.station).put("n", f.title).put("p", f.artist).put("d", f.album).put("u", f.stream)
+                    .put("g", f.genres).put("c", f.country));
         } catch (JSONException e) {
-            return !removed;
+            return;
         }
         saved.edit().putString("favoritas", a.toString()).apply();
-        return !removed;
+    }
+
+    // ---- «Sorpréndeme» ----
+
+    Journal journal() { return journal; }
+
+    /** Género elegido a mano para partir; vacío: según lo escuchado. */
+    String chosenStart() { String g = saved.getString("partida", ""); return Compass.genre(g) == null ? "" : g; }
+    void chooseStart(String g) { saved.edit().putString("partida", g).apply(); }
+
+    /** De dónde se parte: lo elegido, o lo escuchado junto con las favoritas. Vacío si aún no se sabe. */
+    String start() {
+        String chosen = chosenStart();
+        if (!chosen.isEmpty()) return chosen;
+        List<List<String>> all = new ArrayList<>(); // Una favorita pesa más que una escucha; muchas escuchas pesan más que ella.
+        for (Track f : favorites()) if (!f.genres.isEmpty()) all.add(java.util.Arrays.asList(f.genres.split(",")));
+        all.addAll(journal.genres());
+        return Compass.favorite(all);
+    }
+
+    /** Las favoritas de versiones anteriores no guardaban su género: se pregunta una vez al directorio. */
+    void learnFavorites(Result<Boolean> r) {
+        StringBuilder ids = new StringBuilder();
+        for (Track f : favorites()) if (f.country.isEmpty()) ids.append(ids.length() == 0 ? "" : ",").append(f.station);
+        if (ids.length() == 0) return;
+        ask(() -> {
+            java.util.Map<String, Track> fresh = new java.util.HashMap<>();
+            for (Track t : tracks(unique(java.util.Collections.singletonList(remembered("/json/stations/byuuid?uuids=" + ids))))) fresh.put(t.station, t);
+            synchronized (this) {
+                List<Track> all = favorites();
+                for (int i = 0; i < all.size(); i++) {
+                    Track f = all.get(i), t = fresh.get(f.station);
+                    if (t != null) all.set(i, Track.station(f.station, f.title, f.artist, f.album, f.stream, t.genres, t.country));
+                }
+                keepFavorites(all);
+            }
+            return true;
+        }, r);
+    }
+
+    /** Varias emisoras del mismo destino: si una no conecta, el reproductor pasa a la siguiente. */
+    void surprise(String from, int way, Result<List<Track>> r) {
+        ask(() -> {
+            java.util.Random dice = new java.util.Random();
+            Set<String> known = journal.known(), countries = journal.countries();
+            for (Track f : favorites()) known.add(f.station);
+            List<String> avoid = journal.targets();
+            List<Track> repeated = new ArrayList<>();
+            Set<String> rejected = journal.rejected(), special = new HashSet<>();
+            String to = "";
+            for (int tries = 0; tries < 3; tries++) {
+                to = Compass.choose(from, way, avoid, dice);
+                avoid.add(to);
+                List<Track> all = to.equals(Compass.ANDEAN) ? andean("") : tracks(musical(to, special)), fresh = new ArrayList<>();
+                all.removeIf(t -> rejected.contains(t.station));
+                for (Track t : all) if (!known.contains(t.station)) fresh.add(t);
+                if (fresh.isEmpty()) { if (repeated.isEmpty()) repeated = because(all, from, to, way, dice, countries, special); continue; }
+                if (way != Compass.NEAR) journal.target(to);
+                return because(fresh, from, to, way, dice, countries, special);
+            }
+            return repeated;
+        }, r);
+    }
+
+    /** Emisoras de música que de verdad dicen ser de ese género; en {@code special} quedan las especializadas. */
+    private List<JSONObject> musical(String genre, Set<String> special) throws IOException, JSONException {
+        List<String> tags = Compass.genre(genre).tags;
+        List<JSONObject> out = new ArrayList<>();
+        if (genre.equals(Compass.FOLK)) {
+            List<String> filters = new ArrayList<>();
+            for (String c : Compass.FOLK_LANDS) filters.add("&tag=folk&countrycode=" + c);
+            out.addAll(stations(filters, 60));
+        } else out.addAll(byTags(tags, ""));
+        out.removeIf(o -> Compass.spoken(o.optString("name", ""), o.optString("tags", ""))
+                || !Compass.belongs(genre, o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", "")));
+        for (JSONObject o : out) if (Compass.special(genre, o.optString("name", ""), o.optString("tags", ""))) special.add(o.optString("stationuuid"));
+        return out;
+    }
+
+    /** Al azar, primero entre las especializadas y no solo entre las más populares. Para «lo opuesto» van primero países que no se han oído. */
+    private static List<Track> because(List<Track> all, String from, String to, int way, java.util.Random dice, Set<String> countries, Set<String> special) {
+        List<Track> mixed = new ArrayList<>(all), out = new ArrayList<>();
+        java.util.Collections.shuffle(mixed, dice);
+        if (way == Compass.FAR) mixed.sort(java.util.Comparator.comparing(t -> countries.contains(t.country)));
+        mixed.sort(java.util.Comparator.comparing(t -> !special.contains(t.station)));
+        for (Track t : mixed.subList(0, Math.min(5, mixed.size())))
+            out.add(t.because(Compass.why(from, to, way, t.genres.isEmpty() ? new ArrayList<>() : java.util.Arrays.asList(t.genres.split(","))), to));
+        return out;
     }
 }
