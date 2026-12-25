@@ -59,6 +59,7 @@ public final class PlayerService extends Service {
     private Bitmap cover;
     private String error;
     private WifiManager.WifiLock wifi;
+    private Tone tone;
     private long liveSince;
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Una emisora que no contesta no debe quedarse «conectando» para siempre. */
@@ -72,6 +73,7 @@ public final class PlayerService extends Service {
         super.onCreate();
         audio = getSystemService(AudioManager.class);
         audioSession = audio.generateAudioSessionId();
+        tone = new Tone(this, audioSession);
         wifi = getApplicationContext().getSystemService(WifiManager.class).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "alondra:radio");
         wifi.setReferenceCounted(false);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes)
@@ -110,6 +112,7 @@ public final class PlayerService extends Service {
         audio.abandonAudioFocusRequest(focus);
         release();
         session.release();
+        tone.release();
         super.onDestroy();
     }
 
@@ -122,6 +125,7 @@ public final class PlayerService extends Service {
     boolean isPlaying() { return wantsToPlay; }
     boolean live() { return current() != null && current().live(); }
     boolean connecting() { return wantsToPlay && !ready; }
+    Tone tone() { return tone; }
     boolean shuffle() { return queue.shuffle(); }
     int repeat() { return queue.repeat(); }
     long duration() { return current() == null || live() ? 0 : ready ? Math.max(0, player.getDuration()) : current().duration; }

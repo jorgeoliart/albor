@@ -192,6 +192,66 @@ final class Widgets {
         }
     }
 
+    /** Control vertical de una banda del ecualizador. */
+    static final class Fader extends SeekBar {
+        private final Paint rail = Curves.stroke(Ui.TRACK, 5), knob = Curves.fill(Ui.ACCENT), quiet = Curves.fill(Ui.SOFT), ring = Curves.stroke(Ui.INNER, 1.4f);
+        boolean active = true;
+
+        Fader(Context c) { super(c); setBackground(null); setPadding(0, 0, 0, 0); }
+
+        static float place(float fraction, float height) { return height - 14 - (height - 28) * fraction; }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (!isEnabled()) return false;
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) { setPressed(true); getParent().requestDisallowInterceptTouchEvent(true); }
+            if (a != android.view.MotionEvent.ACTION_CANCEL) {
+                float h = getHeight() / Ui.scale, f = (h - 14 - e.getY() / Ui.scale) / (h - 28);
+                setProgress(Math.round(Math.max(0, Math.min(1, f)) * getMax()));
+            }
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) setPressed(false);
+            return true;
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            c.scale(Ui.scale, Ui.scale);
+            float x = getWidth() / Ui.scale / 2, h = getHeight() / Ui.scale, y = place(getProgress() / Math.max(1f, getMax()), h);
+            c.drawLine(x, 14, x, h - 14, rail);
+            c.drawCircle(x, y, isPressed() || isFocused() ? 12 : 10, active ? knob : quiet);
+            c.drawCircle(x, y, isPressed() || isFocused() ? 12 : 10, ring);
+        }
+    }
+
+    /** Une las bandas con una sola curva, detrás de los controles. */
+    static final class Curve extends View {
+        private float[] at = {};
+        private final Paint middle = Curves.stroke(Ui.TRACK, 1.2f), line = Curves.stroke(Ui.LINE, 2.4f), quiet = Curves.stroke(Ui.SOFT, 1.6f);
+        private boolean active;
+
+        Curve(Context c) { super(c); }
+
+        void show(float[] fractions, boolean active) { at = fractions; this.active = active; invalidate(); }
+
+        @Override protected void onDraw(Canvas c) {
+            c.scale(Ui.scale, Ui.scale);
+            float w = getWidth() / Ui.scale, h = getHeight() / Ui.scale, step = at.length == 0 ? w : w / at.length;
+            c.drawLine(0, h / 2, w, h / 2, middle);
+            if (at.length == 0) return;
+            Path p = new Path();
+            float x = step / 2, y = Fader.place(at[0], h);
+            p.moveTo(0, y);
+            p.lineTo(x, y);
+            for (int i = 1; i < at.length; i++) {
+                float nx = x + step, ny = Fader.place(at[i], h);
+                p.cubicTo(x + step * .5f, y, nx - step * .5f, ny, nx, ny);
+                x = nx;
+                y = ny;
+            }
+            p.lineTo(w, y);
+            c.drawPath(p, active ? line : quiet);
+        }
+    }
+
     /** Fondo y marcos de cada pantalla. */
     static final class Backdrop extends View {
         static final int ARCH = 0, OCTAGON = 1, VITRAL = 2;
@@ -200,6 +260,9 @@ final class Widgets {
         private final Paint picture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Path window = Curves.vitral(30, 26, 300, 378), frame = Curves.vitral(20, 16, 320, 398), fillet = Curves.vitral(25.5f, 21.5f, 309, 387);
         private final Path[] whips;
+        private final Path outer, inside;
+        private final Paint paper = Curves.fill(Ui.PAPER), empty = Curves.fill(Ui.TRACK), line = Curves.stroke(Ui.LINE, 1.8f),
+                copper = Curves.stroke(Ui.COPPER, .8f), first = Curves.fill(Ui.LINE), others = Curves.fill(Ui.COPPER);
 
         Backdrop(Context c, int kind) {
             super(c);
@@ -214,6 +277,14 @@ final class Widgets {
                     Curves.taper(.6f, 1.6f, 0, 26, h - 150, 26, h - 72, 48, h - 26, 118, h - 22),
                     Curves.taper(.6f, 1.8f, 0, w - 20, h - 96, w - 25, h - 46, w - 50, h - 22, w - 112, h - 19)};
             else whips = new Path[0];
+            outer = kind == ARCH ? Curves.arch(6, 6, 348, 748, .6f, 18) : Curves.octagon(6, 6, 348, 748, 18);
+            inside = kind == ARCH ? Curves.arch(12, 12, 336, 736, .6f, 16) : Curves.octagon(12, 12, 336, 736, 16);
+        }
+
+        /** Mientras se ve, el fondo queda como una sola imagen: no se vuelve a dibujar en cada cuadro. */
+        @Override public void onVisibilityAggregated(boolean visible) {
+            super.onVisibilityAggregated(visible);
+            setLayerType(visible ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, null);
         }
 
         void setCover(Bitmap b) {
@@ -226,17 +297,15 @@ final class Widgets {
             c.scale(Ui.scale, Ui.scale);
             if (kind == VITRAL) {
                 c.drawColor(Ui.PAPER);
-                c.drawPath(window, cover == null ? Curves.fill(Ui.TRACK) : picture);
-                c.drawPath(frame, Curves.stroke(Ui.LINE, 2));
-                c.drawPath(fillet, Curves.stroke(Ui.COPPER, .9f));
+                c.drawPath(window, cover == null ? empty : picture);
+                c.drawPath(frame, line);
+                c.drawPath(fillet, copper);
             } else {
-                Path outer = kind == ARCH ? Curves.arch(6, 6, 348, 748, .6f, 18) : Curves.octagon(6, 6, 348, 748, 18);
-                Path inside = kind == ARCH ? Curves.arch(12, 12, 336, 736, .6f, 16) : Curves.octagon(12, 12, 336, 736, 16);
-                c.drawPath(outer, Curves.fill(Ui.PAPER));
-                c.drawPath(outer, Curves.stroke(Ui.LINE, 1.8f));
-                c.drawPath(inside, Curves.stroke(Ui.COPPER, .8f));
+                c.drawPath(outer, paper);
+                c.drawPath(outer, line);
+                c.drawPath(inside, copper);
             }
-            for (int i = 0; i < whips.length; i++) c.drawPath(whips[i], Curves.fill(i == 0 ? Ui.LINE : Ui.COPPER));
+            for (int i = 0; i < whips.length; i++) c.drawPath(whips[i], i == 0 ? first : others);
         }
     }
 

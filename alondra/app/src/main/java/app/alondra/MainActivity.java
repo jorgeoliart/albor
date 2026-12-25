@@ -51,12 +51,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements PlayerService.Listener {
-    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6;
+    private static final int HOME = 0, LIBRARY = 1, SOUND = 2, NOW = 3, QUEUE = 4, RADIO = 5, LINK = 6, TONE = 7;
     private static final String MUSIC = android.os.Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final FrameLayout[] pages = new FrameLayout[7];
+    private final FrameLayout[] pages = new FrameLayout[8];
     private int page = HOME, before = HOME;
     private PlayerService player;
     private Library library = Library.empty();
@@ -122,6 +122,16 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private final TextView[] outputWords = new TextView[4];
     private Widgets.Volume volume;
     private TextView volumeWord;
+    // Ecualizador
+    private Button toneOpen, toneSwitch;
+    private final Button[] presets = new Button[Tuning.NAMES.length];
+    private FrameLayout bands;
+    private Widgets.Curve curve;
+    private Widgets.Fader[] faders = {};
+    private TextView[] bandWords = {};
+    private TextView toneWord, bassWord, toneNote;
+    private Widgets.Volume bass;
+    private boolean showingTone;
     private ListView queueList;
 
     private final Runnable tick = new Runnable() {
@@ -172,6 +182,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         buildQueue(pages[QUEUE]);
         buildRadio(pages[RADIO]);
         buildLink(pages[LINK]);
+        buildTone(pages[TONE]);
         setContentView(root);
         if (!allowed()) requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
                 ? new String[]{MUSIC, Manifest.permission.POST_NOTIFICATIONS} : new String[]{MUSIC}, 1);
@@ -223,6 +234,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         else if (page == RADIO && radioSearch.getVisibility() == View.VISIBLE) closeRadioSearch();
         else if (page == RADIO && picking != NOTHING) pick(NOTHING);
         else if (page == QUEUE) go(NOW);
+        else if (page == TONE) go(SOUND);
         else if (page == NOW) go(before);
         else if (page != HOME) go(HOME);
         else moveTaskToBack(true);
@@ -261,6 +273,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (next == HOME || next == SOUND) showSystem();
         if (next == RADIO && (!radioLoaded || radioTab == FAVORITES)) loadRadio();
         if (next == LINK) showLink();
+        if (next == TONE) openTone();
         showPosition();
     }
 
@@ -626,7 +639,38 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
+        toneOpen = Ui.put(p, Widgets.outline(this, "Ecualizador", false), 32, 548, 296, 46);
+        toneOpen.setOnClickListener(v -> go(TONE));
         nav(p, SOUND);
+    }
+
+    private void buildTone(FrameLayout p) {
+        Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, Ui.text(this, "Ecualizador", 24, 600, Ui.LINE, Gravity.START), 66, 36, 152, 36);
+        toneSwitch = Ui.put(p, Widgets.outline(this, "", false), 224, 32, 104, 44);
+        toneSwitch.setOnClickListener(v -> { if (player != null) { player.tone().turn(!player.tone().on()); showTone(); } });
+        for (int i = 0; i < presets.length; i++) {
+            String name = Tuning.NAMES[i];
+            presets[i] = Ui.put(p, Widgets.outline(this, name, false), 32 + 101 * (i % 3), 94 + 52 * (i / 3), 94, 44);
+            presets[i].setOnClickListener(v -> { if (player != null) { player.tone().choose(name); showTone(); } });
+        }
+        bands = Ui.put(p, new FrameLayout(this), 24, 208, 312, 268);
+        toneWord = Ui.put(p, Ui.text(this, "", 14, 600, Ui.LINE, Gravity.CENTER_HORIZONTAL), 32, 486, 296, 20);
+        Ui.put(p, Ui.text(this, "Refuerzo de graves", 13, 600, Ui.TEXT, Gravity.START), 32, 532, 160, 18);
+        bassWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 192, 532, 136, 18);
+        bass = Ui.put(p, new Widgets.Volume(this), 24, 552, 312, 48);
+        bass.setMax(20);
+        bass.setContentDescription("Refuerzo de graves");
+        bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user && player != null) { player.tone().bass(v * 5); showTone(); } }
+            @Override public void onStartTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { }
+        });
+        toneNote = Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        toneNote.setSingleLine(false);
+        toneNote.setLineSpacing(0, 1.25f);
+        Ui.put(p, toneNote, 44, 632, 272, 60);
     }
 
     // ---- Acciones ----
@@ -715,6 +759,77 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void closeSearch() { hideKeyboard(); search.setVisibility(View.GONE); search.setText(""); showLibrary(); }
 
     private void hideKeyboard() { getSystemService(InputMethodManager.class).hideSoftInputFromWindow(pages[page].getWindowToken(), 0); }
+
+    // ---- Ecualizador en pantalla ----
+
+    /** Las bandas dependen de cada teléfono: se crean la primera vez que se abre. */
+    private void openTone() {
+        if (player == null) return;
+        Tone t = player.tone();
+        boolean works = t.open();
+        if (works && faders.length != t.hz().length) {
+            bands.removeAllViews();
+            int n = t.hz().length;
+            float step = 312f / n;
+            curve = Ui.put(bands, new Widgets.Curve(this), 0, 24, 312, 216);
+            faders = new Widgets.Fader[n];
+            bandWords = new TextView[n];
+            for (int i = 0; i < n; i++) {
+                int band = i;
+                bandWords[i] = Ui.put(bands, Ui.text(this, "", 13, 600, Ui.TEXT, Gravity.CENTER_HORIZONTAL), step * i, 0, step, 20);
+                Widgets.Fader f = faders[i] = Ui.put(bands, new Widgets.Fader(this), step * i, 24, step, 216);
+                f.setMax(t.high() - t.low());
+                f.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
+                        if (showingTone || player == null) return;
+                        player.tone().level(band, v + player.tone().low());
+                        showTone();
+                    }
+                    @Override public void onStartTrackingTouch(SeekBar s) { }
+                    @Override public void onStopTrackingTouch(SeekBar s) { }
+                });
+                Ui.put(bands, Ui.text(this, Tuning.hz(t.hz()[i]), 12, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), step * i, 246, step, 18);
+            }
+        }
+        toneNote.setText(works ? "Se aplica a tu música y a la radio de Alondra, no a Spotify." : "Este teléfono no ofrece ecualizador para otras apps.");
+        toneSwitch.setEnabled(works);
+        for (Button b : presets) b.setEnabled(works);
+        bass.setEnabled(works && t.hasBass());
+        showTone();
+    }
+
+    private void showTone() {
+        if (player == null) return;
+        Tone t = player.tone();
+        toneOpen.setText(t.on() ? "Ecualizador · " + t.name() : "Ecualizador · Apagado");
+        if (page != TONE) return;
+        showingTone = true;
+        toneSwitch.setText(t.on() ? "Encendido" : "Apagado");
+        toneSwitch.setTextColor(t.on() ? Ui.ACCENT : Ui.MUTED);
+        toneSwitch.setSelected(t.on());
+        for (Button b : presets) {
+            boolean chosen = t.on() && t.name().contentEquals(b.getText());
+            b.setSelected(chosen);
+            b.setTextColor(chosen ? Ui.ACCENT : Ui.TEXT);
+        }
+        int[] levels = t.levels();
+        float[] at = new float[faders.length];
+        for (int i = 0; i < faders.length; i++) {
+            faders[i].active = t.on();
+            faders[i].setProgress(levels[i] - t.low());
+            faders[i].invalidate();
+            faders[i].setContentDescription(Tuning.hz(t.hz()[i]) + ", " + levels[i] + " decibelios");
+            bandWords[i].setText(levels[i] > 0 ? "+" + levels[i] : "" + levels[i]);
+            at[i] = faders[i].getProgress() / Math.max(1f, faders[i].getMax());
+        }
+        if (curve != null) curve.show(at, t.on());
+        bass.setProgress(t.bass() / 5);
+        bassWord.setText(t.hasBass() ? t.bass() + " % · " + Tuning.bassWord(t.bass()) : "No disponible");
+        boolean risky = t.on() && Tuning.risky(levels, t.bass());
+        toneWord.setText(!t.on() ? "Apagado · sonido original" : t.name() + " · " + Tuning.word(levels, t.bass()));
+        toneWord.setTextColor(risky ? Ui.ACCENT : Ui.LINE);
+        showingTone = false;
+    }
 
     // ---- Radio y otras apps en pantalla ----
 
@@ -865,6 +980,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (page == QUEUE) showQueue();
         songAdapter.notifyDataSetChanged();
         stationAdapter.notifyDataSetChanged();
+        showTone();
         showOutput();
         main.removeCallbacks(tick);
         tick.run();
@@ -986,15 +1102,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             batteryWord.setTextColor(color);
             batteryBar.set(level / 100f, color);
         }
-        File card = null;
-        for (File f : getExternalFilesDirs(null))
-            if (f != null && Environment.isExternalStorageRemovable(f) && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(f))) card = f;
-        StatFs space = new StatFs((card == null ? Environment.getDataDirectory() : card).getPath());
-        int used = (int) (100 - space.getAvailableBytes() * 100 / Math.max(1, space.getTotalBytes()));
-        storageName.setText(card == null ? "Memoria interna" : "microSD");
-        storageWord.setText(used + " % · " + (used >= 95 ? "Casi llena" : used >= 80 ? "Poco espacio" : "Con espacio"));
-        storageWord.setTextColor(used >= 80 ? Ui.ACCENT : Ui.LINE);
-        storageBar.set(used / 100f, used >= 80 ? Ui.ACCENT : Ui.LINE);
+        worker.execute(this::measureSpace); // Consultar el almacenamiento frena el cambio de pantalla.
         spotifySub.setText(linkWord(Remote.SPOTIFY));
         youtubeSub.setText(linkWord(Remote.YOUTUBE));
         AudioManager am = getSystemService(AudioManager.class);
@@ -1002,6 +1110,23 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         volume.setProgress(am.getStreamVolume(AudioManager.STREAM_MUSIC));
         showVolume();
         showOutput();
+    }
+
+    private void measureSpace() {
+        File card = null;
+        for (File f : getExternalFilesDirs(null))
+            if (f != null && Environment.isExternalStorageRemovable(f) && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(f))) card = f;
+        StatFs space = new StatFs((card == null ? Environment.getDataDirectory() : card).getPath());
+        int used = (int) (100 - space.getAvailableBytes() * 100 / Math.max(1, space.getTotalBytes()));
+        boolean inside = card == null;
+        main.post(() -> showSpace(inside, used));
+    }
+
+    private void showSpace(boolean inside, int used) {
+        storageName.setText(inside ? "Memoria interna" : "microSD");
+        storageWord.setText(used + " % · " + (used >= 95 ? "Casi llena" : used >= 80 ? "Poco espacio" : "Con espacio"));
+        storageWord.setTextColor(used >= 80 ? Ui.ACCENT : Ui.LINE);
+        storageBar.set(used / 100f, used >= 80 ? Ui.ACCENT : Ui.LINE);
     }
 
     private void showVolume() {

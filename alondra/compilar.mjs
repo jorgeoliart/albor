@@ -14,7 +14,7 @@ const platform = path.join(sdk, 'platforms/android-36/android.jar');
 const jdk = (name) => path.join(tools, 'jdk-17/bin', `${name}.exe`);
 const src = path.join(here, 'app/src/main');
 const out = path.join(here, 'build');
-const version = { code: '4', name: '0.3' };
+const version = { code: '5', name: '0.4' };
 const share = process.argv[2] === 'compartir';
 
 for (const f of [platform, jdk('javac'), path.join(bt, 'aapt2.exe')])
@@ -28,9 +28,9 @@ const gen = fresh('gen'), classes = fresh('classes'), dex = fresh('dex'), tests 
 const java = walk(path.join(src, 'java'), '.java');
 
 console.log('1/5 Pruebas');
-run(jdk('javac'), ['-encoding', 'UTF-8', '-d', tests, path.join(src, 'java/app/alondra/PlayQueue.java'), path.join(src, 'java/app/alondra/Andes.java'), ...walk(path.join(here, 'pruebas'), '.java')]);
+run(jdk('javac'), ['-encoding', 'UTF-8', '-d', tests, path.join(src, 'java/app/alondra/PlayQueue.java'), path.join(src, 'java/app/alondra/Andes.java'), path.join(src, 'java/app/alondra/Tuning.java'), ...walk(path.join(here, 'pruebas'), '.java')]);
 run(jdk('java'), ['-Dstdout.encoding=UTF-8', '-cp', tests, 'app.alondra.PlayQueueTest']);
-run(jdk('java'), ['-Dstdout.encoding=UTF-8', '-cp', tests, 'app.alondra.AndesTest']);
+for (const t of ['AndesTest', 'TuningTest']) run(jdk('java'), ['-Dstdout.encoding=UTF-8', '-cp', tests, `app.alondra.${t}`]);
 
 console.log('2/5 Recursos');
 const res = path.join(out, 'res.zip'), base = path.join(out, 'base.apk');
