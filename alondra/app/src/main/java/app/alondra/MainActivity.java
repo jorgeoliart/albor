@@ -92,18 +92,20 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private boolean dragging;
     private Widgets.Icon heart;
     // Radio
-    private static final int COUNTRY = 0, WORLD = 1, FAVORITES = 2, COUNTRIES = 3;
+    private static final int EXPLORE = 0, ANDEAN = 1, FAVORITES = 2;
+    private static final int NOTHING = 0, GENRE = 1, COUNTRY = 2, ZONE = 3;
     private Radio radio;
-    private int radioTab, radioAsk;
+    private int radioTab, radioAsk, picking = NOTHING;
     private boolean radioLoaded;
-    private final Button[] radioTabs = new Button[4];
+    private final Button[] radioTabs = new Button[3];
+    private Button byGenre, byPlace, byZone;
     private ListView radioList;
     private TextView radioTitle, radioEmpty;
     private Button radioRetry;
     private EditText radioSearch;
     private Widgets.Icon radioFind;
     private final Songs stationAdapter = new Songs();
-    private final Countries countryAdapter = new Countries();
+    private final Choices choiceAdapter = new Choices();
     private final Runnable radioLookup = this::loadRadio;
     // Spotify y otras apps
     private Remote remote;
@@ -219,6 +221,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (page == LIBRARY && search.getVisibility() == View.VISIBLE) closeSearch();
         else if (page == LIBRARY && detail != null) openGroup(null);
         else if (page == RADIO && radioSearch.getVisibility() == View.VISIBLE) closeRadioSearch();
+        else if (page == RADIO && picking != NOTHING) pick(NOTHING);
         else if (page == QUEUE) go(NOW);
         else if (page == NOW) go(before);
         else if (page != HOME) go(HOME);
@@ -516,27 +519,37 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
         Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
         radioTitle = Ui.put(p, Ui.text(this, "Radio", 26, 600, Ui.LINE, Gravity.START), 68, 36, 210, 36);
-        radioSearch = searchField("Nombre de la emisora", () -> { main.removeCallbacks(radioLookup); main.postDelayed(radioLookup, 600); });
+        radioSearch = searchField("Nombre, género o lugar", () -> { main.removeCallbacks(radioLookup); main.postDelayed(radioLookup, 600); });
         Ui.put(p, radioSearch, 64, 28, 222, 52);
         radioFind = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, "Buscar emisora", Ui.LINE, 24, false), 290, 30, 48, 48);
         radioFind.setOnClickListener(v -> {
             if (radioSearch.getVisibility() == View.VISIBLE) { closeRadioSearch(); return; }
+            picking = NOTHING;
             radioSearch.setVisibility(View.VISIBLE);
             radioTitle.setVisibility(View.GONE);
             radioFind.set(Widgets.CLOSE, "Cerrar búsqueda", Ui.LINE);
             radioSearch.requestFocus();
             getSystemService(InputMethodManager.class).showSoftInput(radioSearch, InputMethodManager.SHOW_IMPLICIT);
         });
-        String[] names = {"", "Mundo", "Favoritas", "Países"};
-        for (int i = 0; i < 4; i++) {
+        String[] names = {"Explorar", "Andina", "Favoritas"};
+        for (int i = 0; i < 3; i++) {
             int target = i;
-            radioTabs[i] = Ui.put(p, tab(names[i], v -> radioTo(target)), 28 + 76 * i, 82, 76, 44);
+            radioTabs[i] = Ui.put(p, tab(names[i], v -> radioTo(target)), 28 + 101.3f * i, 82, 101, 44);
         }
+        byGenre = Ui.put(p, Widgets.outline(this, "", false), 32, 136, 143, 44);
+        byGenre.setOnClickListener(v -> pick(GENRE));
+        byPlace = Ui.put(p, Widgets.outline(this, "", false), 185, 136, 143, 44);
+        byPlace.setOnClickListener(v -> pick(COUNTRY));
+        byZone = Ui.put(p, Widgets.outline(this, "", false), 32, 136, 296, 44);
+        byZone.setOnClickListener(v -> pick(ZONE));
+        for (Button b : new Button[]{byGenre, byPlace, byZone}) { b.setMaxLines(1); b.setEllipsize(android.text.TextUtils.TruncateAt.END); }
         radioList = Ui.put(p, plainList(), 26, 138, 308, 520);
         radioList.setOnItemClickListener((a, v, i, id) -> {
             hideKeyboard();
-            if (radioList.getAdapter() == countryAdapter) { radio.setCountry(countryAdapter.items.get(i).code); radioTo(COUNTRY); }
-            else if (player != null) { player.playList(stationAdapter.items, i); openNow(); }
+            if (radioList.getAdapter() != choiceAdapter) { if (player != null) { player.playList(stationAdapter.items, i); openNow(); } return; }
+            String key = choiceAdapter.items.get(i).key;
+            if (picking == GENRE) radio.setGenre(key); else if (picking == COUNTRY) radio.setCountry(key); else radio.setZone(key);
+            pick(NOTHING);
         });
         radioEmpty = Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
         radioEmpty.setSingleLine(false);
@@ -666,8 +679,11 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void radioTo(int i) {
         if (radioSearch.getVisibility() == View.VISIBLE) hideRadioSearch();
         radioTab = i;
+        picking = NOTHING;
         loadRadio();
     }
+
+    private void pick(int what) { picking = what; loadRadio(); }
 
     private void hideRadioSearch() {
         hideKeyboard();
@@ -704,28 +720,46 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void loadRadio() {
         String wanted = radioSearch.getVisibility() == View.VISIBLE ? radioSearch.getText().toString().trim() : "";
-        boolean searching = wanted.length() >= 2;
-        radioTabs[COUNTRY].setText(Radio.countryName(radio.country()));
-        for (int i = 0; i < 4; i++) mark(radioTabs[i], !searching && i == radioTab);
+        boolean searching = wanted.length() >= 2, choosing = !searching && picking != NOTHING;
+        for (int i = 0; i < 3; i++) mark(radioTabs[i], !searching && i == radioTab);
+        radioTitle.setText(!choosing ? "Radio" : picking == GENRE ? "Elige género" : picking == COUNTRY ? "Elige país" : "Elige zona");
+        boolean filters = !searching && !choosing && radioTab != FAVORITES;
+        String genre = radio.genre(), country = radio.country(), zone = radio.zone();
+        byGenre.setText(genre.isEmpty() ? "Todo género ▾" : genre + " ▾");
+        byPlace.setText(country.isEmpty() ? "Todo el mundo ▾" : Radio.countryName(country) + " ▾");
+        byZone.setText(zone.isEmpty() ? "Todos los Andes ▾" : zone + " ▾");
+        byGenre.setVisibility(filters && radioTab == EXPLORE ? View.VISIBLE : View.GONE);
+        byPlace.setVisibility(byGenre.getVisibility());
+        byZone.setVisibility(filters && radioTab == ANDEAN ? View.VISIBLE : View.GONE);
+        FrameLayout.LayoutParams place = (FrameLayout.LayoutParams) radioList.getLayoutParams();
+        place.topMargin = Ui.px(filters ? 190 : 138);
+        place.height = Ui.px(filters ? 468 : 520);
+        radioList.requestLayout();
         int ask = ++radioAsk; // Una respuesta atrasada no debe pisar a la nueva.
         radioLoaded = false;
-        if (!searching && radioTab == FAVORITES) {
+        if (choosing && picking != COUNTRY) { showChoices(picking == GENRE ? Radio.genres() : Radio.zones(), null); return; }
+        if (!searching && !choosing && radioTab == FAVORITES) {
             showStations(radio.favorites(), null, "Aún no tienes favoritas.\nToca el corazón mientras suena una emisora.");
             return;
         }
         radioList.setVisibility(View.GONE);
         radioRetry.setVisibility(View.GONE);
         radioEmpty.setVisibility(View.VISIBLE);
-        radioEmpty.setText(searching || radioTab != COUNTRIES ? "Buscando emisoras…" : "Buscando países…");
-        Radio.Result<List<Track>> done = (found, error) -> { if (ask == radioAsk) showStations(found, error, "No encontré emisoras."); };
+        radioEmpty.setText(choosing ? "Buscando países…" : "Buscando emisoras…");
+        if (choosing) { radio.countries((found, error) -> { if (ask == radioAsk) showChoices(found, error); }); return; }
+        Radio.Result<List<Track>> done = (found, error) -> {
+            if (ask == radioAsk) showStations(found, error, searching ? "No encontré emisoras.\nPrueba con otra palabra."
+                    : "No hay emisoras con esa combinación.\nPrueba otro género o lugar.");
+        };
         if (searching) radio.search(wanted, done);
-        else if (radioTab == COUNTRY) radio.byCountry(radio.country(), done);
-        else if (radioTab == WORLD) radio.world(done);
-        else radio.countries((found, error) -> {
-            if (ask != radioAsk) return;
-            countryAdapter.items = found == null ? new ArrayList<>() : found;
-            showRadioList(countryAdapter, error, "No encontré países.");
-        });
+        else if (radioTab == ANDEAN) radio.andean(zone, done);
+        else radio.explore(genre, country, done);
+    }
+
+    private void showChoices(List<Radio.Choice> found, String error) {
+        choiceAdapter.items = found == null ? new ArrayList<>() : found;
+        choiceAdapter.chosen = picking == GENRE ? radio.genre() : picking == COUNTRY ? radio.country() : radio.zone();
+        showRadioList(choiceAdapter, error, "No encontré opciones.");
     }
 
     private void showStations(List<Track> found, String error, String none) {
@@ -1037,8 +1071,9 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         }
     }
 
-    private final class Countries extends BaseAdapter {
-        List<Radio.Country> items = new ArrayList<>();
+    private final class Choices extends BaseAdapter {
+        List<Radio.Choice> items = new ArrayList<>();
+        String chosen = "";
         @Override public int getCount() { return items.size(); }
         @Override public Object getItem(int i) { return items.get(i); }
         @Override public long getItemId(int i) { return i; }
@@ -1046,14 +1081,15 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             FrameLayout f = (FrameLayout) old;
             if (f == null) {
                 f = new FrameLayout(MainActivity.this);
-                Ui.put(f, Ui.text(MainActivity.this, "", 15, 600, Ui.TEXT, Gravity.START), 8, 13, 190, 22);
-                Ui.put(f, Ui.text(MainActivity.this, "", 13, 400, Ui.MUTED, Gravity.END), 200, 14, 100, 20);
+                Ui.put(f, Ui.text(MainActivity.this, "", 15, 600, Ui.TEXT, Gravity.START), 8, 13, 180, 22);
+                Ui.put(f, Ui.text(MainActivity.this, "", 13, 400, Ui.MUTED, Gravity.END), 190, 14, 110, 20);
                 f.setLayoutParams(new ListView.LayoutParams(-1, Ui.px(48)));
             }
-            Radio.Country c = items.get(i);
-            ((TextView) f.getChildAt(0)).setText(c.name);
-            ((TextView) f.getChildAt(0)).setTextColor(c.code.equals(radio.country()) ? Ui.ACCENT : Ui.TEXT);
-            ((TextView) f.getChildAt(1)).setText(c.stations + (c.stations == 1 ? " emisora" : " emisoras"));
+            Radio.Choice c = items.get(i);
+            boolean on = c.key.equals(chosen);
+            ((TextView) f.getChildAt(0)).setText(c.label);
+            ((TextView) f.getChildAt(0)).setTextColor(on ? Ui.ACCENT : Ui.TEXT);
+            ((TextView) f.getChildAt(1)).setText(on ? "Elegido" : c.detail);
             return f;
         }
     }
@@ -1081,6 +1117,11 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             title.setTextColor(current ? Ui.ACCENT : Ui.TEXT);
             ((TextView) f.getChildAt(1)).setText((current ? "Suena ahora · " : "") + t.artist + (t.live() && !t.album.isEmpty() ? " · " + t.album : ""));
             ((TextView) f.getChildAt(2)).setText(t.live() ? "" : Track.time(t.duration));
+            int width = Ui.px(t.live() ? 292 : 232); // Las emisoras no muestran duración: el texto usa ese espacio.
+            for (int k = 0; k < 2; k++) if (f.getChildAt(k).getLayoutParams().width != width) {
+                f.getChildAt(k).getLayoutParams().width = width;
+                f.getChildAt(k).requestLayout();
+            }
             return f;
         }
     }
