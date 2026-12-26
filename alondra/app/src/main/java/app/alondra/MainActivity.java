@@ -176,6 +176,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Point size = new Point();
         getWindowManager().getDefaultDisplay().getRealSize(size);
         Ui.init(this, size.x, size.y);
+        Language.init(this);
         radio = new Radio(this);
         remote = new Remote(this, this::showLink);
         FrameLayout root = new FrameLayout(this);
@@ -299,7 +300,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     // ---- Construcción de pantallas ----
 
     private void nav(FrameLayout p, int on) {
-        String[] names = {"Inicio", "Biblioteca", "Sonido"}, icons = {Widgets.HOME, Widgets.LIBRARY, Widgets.SOUND};
+        String[] names = {L.t("Inicio"), L.t("Biblioteca"), L.t("Sonido")}, icons = {Widgets.HOME, Widgets.LIBRARY, Widgets.SOUND};
         for (int i = 0; i < 3; i++) {
             int target = i, color = i == on ? Ui.ACCENT : Ui.MUTED;
             FrameLayout item = new FrameLayout(this);
@@ -327,6 +328,20 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         return Ui.put(p, f, x, y, 138, 58);
     }
 
+    private void pickLanguage() {
+        String[] shown = new String[L.ALL.length + 1];
+        String chosen = Language.chosen(this);
+        int now = 0;
+        shown[0] = L.t("Automático");
+        for (int i = 0; i < L.ALL.length; i++) {
+            shown[i + 1] = L.ALL[i][0].toUpperCase(Locale.ROOT) + "   " + L.ALL[i][1];
+            if (L.ALL[i][0].equals(chosen)) now = i + 1;
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(L.t("Idioma"))
+                .setSingleChoiceItems(shown, now, (d, i) -> { d.dismiss(); Language.choose(this, i == 0 ? "" : L.ALL[i - 1][0]); recreate(); })
+                .setNegativeButton(L.t("Cancelar"), null).show();
+    }
+
     private TextView sub(FrameLayout f, String s) {
         return Ui.put(f, Ui.text(this, s, 12, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 0, 32, 138, 17);
     }
@@ -340,7 +355,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         Ui.put(p, name, 30, 106, 300, 78);
         status = Ui.put(p, Ui.text(this, "", 14, 600, Ui.LINE, Gravity.CENTER_HORIZONTAL), 40, 188, 280, 20);
         homeCover = Ui.put(p, new Widgets.Cover(this, 62, 72, 5), 42, 234, 72, 82);
-        homeCover.setContentDescription("Abrir lo que suena");
+        homeCover.setContentDescription(L.t("Abrir lo que suena"));
         homeCover.setOnClickListener(v -> openNow());
         homeHint = Ui.put(p, Ui.text(this, "", 12, 400, Ui.MUTED, Gravity.START), 128, 246, 122, 16);
         homeTitle = Ui.put(p, sliding(Ui.text(this, "", 17, 600, Ui.TEXT, Gravity.START)), 128, 264, 122, 23);
@@ -350,38 +365,41 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         View rule = new View(this);
         rule.setBackgroundColor(Ui.COPPER);
         Ui.put(p, rule, 179.5f, 358, 1, 112);
-        sub(source(p, "Mi música", 36, 350, v -> { tabTo(0); go(LIBRARY); }), "En el teléfono");
+        sub(source(p, L.t("Mi música"), 36, 350, v -> { tabTo(0); go(LIBRARY); }), L.t("En el teléfono"));
         spotifySub = sub(source(p, "Spotify", 186, 350, v -> openLink(Remote.SPOTIFY)), "");
         youtubeSub = sub(source(p, "YouTube Music", 36, 420, v -> openLink(Remote.YOUTUBE)), "");
-        sub(source(p, "Radio", 186, 420, v -> go(RADIO)), "Emisoras en vivo");
-        Ui.put(p, Ui.text(this, "Batería", 13, 600, Ui.TEXT, Gravity.START), 48, 512, 110, 17);
+        sub(source(p, L.t("Radio"), 186, 420, v -> go(RADIO)), L.t("Emisoras en vivo"));
+        Ui.put(p, Ui.text(this, L.t("Batería"), 13, 600, Ui.TEXT, Gravity.START), 48, 512, 110, 17);
         batteryWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 158, 512, 160, 17);
         batteryBar = Ui.put(p, new Widgets.Bar(this), 47, 533, 272, 14);
         storageName = Ui.put(p, Ui.text(this, "", 13, 600, Ui.TEXT, Gravity.START), 48, 562, 130, 17);
         storageWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 168, 562, 150, 17);
         storageBar = Ui.put(p, new Widgets.Bar(this), 47, 583, 272, 14);
+        Button speak = Ui.put(p, Widgets.outline(this, L.code().toUpperCase(Locale.ROOT) + " · " + L.name(L.code()), false), 110, 608, 140, 44);
+        speak.setContentDescription(L.t("Idioma") + ": " + L.name(L.code()));
+        speak.setOnClickListener(v -> pickLanguage());
         nav(p, HOME);
     }
 
     private void buildLibrary(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        libraryBack = Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48);
+        libraryBack = Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48);
         libraryBack.setOnClickListener(v -> openGroup(null));
         libraryTitle = Ui.put(p, Ui.text(this, "", 26, 600, Ui.LINE, Gravity.START), 32, 36, 250, 36);
-        search = searchField("Canción, artista o álbum", () -> { filter = search.getText().toString(); showLibrary(); });
+        search = searchField(L.t("Canción, artista o álbum"), () -> { filter = search.getText().toString(); showLibrary(); });
         Ui.put(p, search, 28, 28, 256, 52);
-        find = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, "Buscar", Ui.LINE, 24, false), 290, 30, 48, 48);
+        find = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, L.t("Buscar"), Ui.LINE, 24, false), 290, 30, 48, 48);
         find.setOnClickListener(v -> { if (search.getVisibility() == View.VISIBLE) closeSearch(); else openSearch(); });
         tabs = Ui.put(p, new FrameLayout(this), 28, 82, 304, 46);
-        String[] names = {"Álbumes", "Artistas", "Canciones", "Carpetas"};
+        String[] names = {L.t("Álbumes"), L.t("Artistas"), L.t("Canciones"), L.t("Carpetas")};
         for (int i = 0; i < 4; i++) {
             int target = i;
             tabButtons[i] = Ui.put(tabs, tab(names[i], v -> tabTo(target)), 76 * i, 0, 76, 44);
         }
         detailActions = Ui.put(p, new FrameLayout(this), 32, 84, 296, 46);
-        Button all = Ui.put(detailActions, Widgets.outline(this, "Reproducir todo", true), 0, 0, 143, 44);
+        Button all = Ui.put(detailActions, Widgets.outline(this, L.t("Reproducir todo"), true), 0, 0, 143, 44);
         all.setOnClickListener(v -> { if (player != null && detail != null) { player.playList(detail.tracks, 0); openNow(); } });
-        Button mix = Ui.put(detailActions, Widgets.outline(this, "Aleatorio", false), 153, 0, 143, 44);
+        Button mix = Ui.put(detailActions, Widgets.outline(this, L.t("Aleatorio"), false), 153, 0, 143, 44);
         mix.setOnClickListener(v -> { if (player != null && detail != null) { player.playShuffled(detail.tracks); openNow(); } });
         grid = new GridView(this);
         grid.setNumColumns(2);
@@ -401,7 +419,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         empty.setSingleLine(false);
         empty.setLineSpacing(0, 1.25f);
         Ui.put(p, empty, 48, 220, 264, 130);
-        emptyAction = Ui.put(p, Widgets.outline(this, "Permitir acceso a la música", true), 60, 366, 240, 46);
+        emptyAction = Ui.put(p, Widgets.outline(this, L.t("Permitir acceso a la música"), true), 60, 366, 240, 46);
         emptyAction.setOnClickListener(v -> askPermission());
         mini = Ui.put(p, new FrameLayout(this), 28, 578, 304, 72);
         for (int i = 0; i < 2; i++) {
@@ -415,7 +433,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         miniCover = Ui.put(body, new Widgets.Cover(this, 38, 46, 4), 0, 7, 46, 54);
         miniTitle = Ui.put(body, Ui.text(this, "", 14, 600, Ui.TEXT, Gravity.START), 58, 14, 190, 19);
         miniSub = Ui.put(body, Ui.text(this, "", 12, 400, Ui.MUTED, Gravity.START), 58, 35, 190, 17);
-        miniPlay = Ui.put(mini, new Widgets.Icon(this, Widgets.PLAY, "Reproducir", Ui.ACCENT, 26, true), 254, 11, 48, 48);
+        miniPlay = Ui.put(mini, new Widgets.Icon(this, Widgets.PLAY, L.t("Reproducir"), Ui.ACCENT, 26, true), 254, 11, 48, 48);
         miniPlay.setOnClickListener(v -> { if (player != null) player.toggle(); });
         nav(p, LIBRARY);
         tabTo(0);
@@ -492,14 +510,14 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void buildNow(FrameLayout p) {
         vitral = Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.VITRAL), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 6, 6, 48, 48).setOnClickListener(v -> onBackPressed());
-        Ui.put(p, new Widgets.Icon(this, Widgets.LIST, "Ver la cola", Ui.LINE, 24, false), 306, 6, 48, 48).setOnClickListener(v -> go(QUEUE));
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 6, 6, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, new Widgets.Icon(this, Widgets.LIST, L.t("Ver la cola"), Ui.LINE, 24, false), 306, 6, 48, 48).setOnClickListener(v -> go(QUEUE));
         nowTitle = Ui.put(p, Ui.text(this, "", 25, 600, Ui.TEXT, Gravity.CENTER_HORIZONTAL), 32, 426, 296, 34);
         nowArtist = Ui.put(p, Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 32, 460, 296, 21);
         sliding(nowTitle);
         sliding(nowArtist);
         whip = Ui.put(p, new Widgets.Whip(this), 32, 488, 296, 48);
-        whip.setContentDescription("Avance de la canción");
+        whip.setContentDescription(L.t("Avance de la canción"));
         whip.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
                 if (!user || player == null) return;
@@ -517,35 +535,35 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         elapsed.setFontFeatureSettings("tnum");
         total.setFontFeatureSettings("tnum");
         shuffle = Ui.put(p, new Widgets.Icon(this, Widgets.SHUFFLE, "", Ui.MUTED, 24, false), 24, 580, 48, 48);
-        shuffle.setOnClickListener(v -> { if (player != null) { player.toggleShuffle(); say(player.shuffle() ? "Aleatorio activado" : "Aleatorio desactivado"); } });
-        Ui.put(p, new Widgets.Icon(this, Widgets.PREVIOUS, "Anterior", Ui.LINE, 28, true), 76, 580, 48, 48).setOnClickListener(v -> { if (player != null) player.previous(); });
+        shuffle.setOnClickListener(v -> { if (player != null) { player.toggleShuffle(); say(player.shuffle() ? L.t("Aleatorio activado") : L.t("Aleatorio desactivado")); } });
+        Ui.put(p, new Widgets.Icon(this, Widgets.PREVIOUS, L.t("Anterior"), Ui.LINE, 28, true), 76, 580, 48, 48).setOnClickListener(v -> { if (player != null) player.previous(); });
         nowPlay = Ui.put(p, new Widgets.Pill(this, 104, 64, 30), 128, 572, 104, 68);
         nowPlay.setOnClickListener(v -> { if (player != null) player.toggle(); });
-        Ui.put(p, new Widgets.Icon(this, Widgets.NEXT, "Siguiente", Ui.LINE, 28, true), 236, 580, 48, 48).setOnClickListener(v -> { if (player != null) player.next(); });
+        Ui.put(p, new Widgets.Icon(this, Widgets.NEXT, L.t("Siguiente"), Ui.LINE, 28, true), 236, 580, 48, 48).setOnClickListener(v -> { if (player != null) player.next(); });
         repeat = Ui.put(p, new Widgets.Icon(this, Widgets.REPEAT, "", Ui.MUTED, 24, false), 288, 580, 48, 48);
         repeat.setOnClickListener(v -> {
             if (player == null) return;
             player.cycleRepeat();
-            say(player.repeat() == PlayQueue.REPEAT_ALL ? "Repetir todo" : player.repeat() == PlayQueue.REPEAT_ONE ? "Repetir esta canción" : "Sin repetir");
+            say(player.repeat() == PlayQueue.REPEAT_ALL ? L.t("Repetir todo") : player.repeat() == PlayQueue.REPEAT_ONE ? L.t("Repetir esta canción") : L.t("Sin repetir"));
         });
         heart = Ui.put(p, new Widgets.Icon(this, Widgets.HEART, "", Ui.MUTED, 24, false), 288, 580, 48, 48);
         heart.setOnClickListener(v -> {
             if (player == null || !player.live()) return;
-            say(radio.toggleFavorite(player.current()) ? "Guardada en Favoritas" : "Quitada de Favoritas");
+            say(radio.toggleFavorite(player.current()) ? L.t("Guardada en Favoritas") : L.t("Quitada de Favoritas"));
             showHeart(player.current());
         });
         whyWord = Ui.text(this, "", 12.5f, 400, Ui.TEXT, Gravity.CENTER_HORIZONTAL);
         whyWord.setSingleLine(false);
-        whyWord.setMaxLines(4);
-        whyWord.setLineSpacing(0, 1.1f);
+        whyWord.setMaxLines(5);
+        whyWord.setAutoSizeTextTypeUniformWithConfiguration(Math.round(10.5f * Ui.scale), Math.round(12.5f * Ui.scale), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
         Ui.put(p, whyWord, 28, 484, 304, 64);
-        another = Ui.put(p, Widgets.outline(this, "Otra sorpresa", true), 186, 660, 132, 44);
+        another = Ui.put(p, Widgets.outline(this, L.t("Otra sorpresa"), true), 186, 660, 132, 44);
         another.setOnClickListener(v -> surprise(lastWay));
-        mismatch = Ui.put(p, Widgets.outline(this, "No coincide", false), 50, 660, 128, 44);
+        mismatch = Ui.put(p, Widgets.outline(this, L.t("No coincide"), false), 50, 660, 128, 44);
         mismatch.setOnClickListener(v -> {
             if (player == null || player.current() == null || player.current().aim.isEmpty()) return;
             radio.journal().reject(player.current());
-            say("Anotado. No volverá a salir por sorpresa.");
+            say(L.t("Anotado. No volverá a salir por sorpresa."));
             surprise(lastWay);
         });
         quality = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), 60, 662, 240, 20);
@@ -554,8 +572,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void buildQueue(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> go(NOW));
-        Ui.put(p, Ui.text(this, "En cola", 26, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> go(NOW));
+        Ui.put(p, Ui.text(this, L.t("En cola"), 26, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
         queueList = Ui.put(p, plainList(), 26, 92, 308, 636);
         queueList.setAdapter(queueAdapter);
         queueList.setOnItemClickListener((a, v, i, id) -> { if (player != null) player.jump(i); });
@@ -563,21 +581,21 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void buildRadio(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
-        radioTitle = Ui.put(p, Ui.text(this, "Radio", 26, 600, Ui.LINE, Gravity.START), 68, 36, 210, 36);
-        radioSearch = searchField("Nombre, género o lugar", () -> { main.removeCallbacks(radioLookup); main.postDelayed(radioLookup, 600); });
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        radioTitle = Ui.put(p, Ui.text(this, L.t("Radio"), 26, 600, Ui.LINE, Gravity.START), 68, 36, 210, 36);
+        radioSearch = searchField(L.t("Nombre, género o lugar"), () -> { main.removeCallbacks(radioLookup); main.postDelayed(radioLookup, 600); });
         Ui.put(p, radioSearch, 64, 28, 222, 52);
-        radioFind = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, "Buscar emisora", Ui.LINE, 24, false), 290, 30, 48, 48);
+        radioFind = Ui.put(p, new Widgets.Icon(this, Widgets.FIND, L.t("Buscar emisora"), Ui.LINE, 24, false), 290, 30, 48, 48);
         radioFind.setOnClickListener(v -> {
             if (radioSearch.getVisibility() == View.VISIBLE) { closeRadioSearch(); return; }
             picking = NOTHING;
             radioSearch.setVisibility(View.VISIBLE);
             radioTitle.setVisibility(View.GONE);
-            radioFind.set(Widgets.CLOSE, "Cerrar búsqueda", Ui.LINE);
+            radioFind.set(Widgets.CLOSE, L.t("Cerrar búsqueda"), Ui.LINE);
             radioSearch.requestFocus();
             getSystemService(InputMethodManager.class).showSoftInput(radioSearch, InputMethodManager.SHOW_IMPLICIT);
         });
-        String[] names = {"Explorar", "Andina", "Favoritas"};
+        String[] names = {L.t("Explorar"), L.t("Andina"), L.t("Favoritas")};
         for (int i = 0; i < 3; i++) {
             int target = i;
             radioTabs[i] = Ui.put(p, tab(names[i], v -> radioTo(target)), 28 + 101.3f * i, 82, 101, 44);
@@ -601,16 +619,16 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         radioEmpty.setSingleLine(false);
         radioEmpty.setLineSpacing(0, 1.25f);
         Ui.put(p, radioEmpty, 48, 230, 264, 110);
-        radioRetry = Ui.put(p, Widgets.outline(this, "Intentar de nuevo", true), 80, 352, 200, 46);
+        radioRetry = Ui.put(p, Widgets.outline(this, L.t("Intentar de nuevo"), true), 80, 352, 200, 46);
         radioRetry.setOnClickListener(v -> loadRadio());
-        Ui.put(p, Widgets.outline(this, "Sorpréndeme", true), 32, 672, 152, 46).setOnClickListener(v -> go(SURPRISE));
+        Ui.put(p, Widgets.outline(this, L.t("Sorpréndeme"), true), 32, 672, 152, 46).setOnClickListener(v -> go(SURPRISE));
         Ui.put(p, Widgets.outline(this, "Radio Garden", false), 192, 672, 136, 46).setOnClickListener(v -> openGarden());
     }
 
     private void buildSurprise(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
-        Ui.put(p, Ui.text(this, "Sorpréndeme", 26, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, Ui.text(this, L.t("Sorpréndeme"), 26, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
         startWord = Ui.put(p, Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.START), 32, 92, 296, 18);
         startButton = Ui.put(p, Widgets.outline(this, "", false), 32, 116, 296, 44);
         startButton.setOnClickListener(v -> pickStart(startList.getVisibility() != View.VISIBLE));
@@ -623,7 +641,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             f.setBackground(edge);
             f.setForeground(Ui.touch(20));
             f.setOnClickListener(v -> surprise(way));
-            Ui.put(f, Ui.text(this, WAYS[i], 18, 600, Ui.LINE, Gravity.START), 20, 14, 256, 24);
+            Ui.put(f, Ui.text(this, L.t(WAYS[i]), 18, 600, Ui.LINE, Gravity.START), 20, 14, 256, 24);
             wayWords[i] = Ui.text(this, "", 13, 400, Ui.MUTED, Gravity.START);
             wayWords[i].setSingleLine(false);
             wayWords[i].setMaxLines(2);
@@ -638,9 +656,9 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         historyWord.setSingleLine(false);
         historyWord.setLineSpacing(0, 1.2f);
         Ui.put(p, historyWord, 40, 590, 280, 60);
-        clearHistory = Ui.put(p, Widgets.outline(this, "Borrar historial", false), 32, 664, 144, 44);
-        clearHistory.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setMessage("¿Borrar el historial de radio? Tus favoritas y tus correcciones se quedan.")
-                .setNegativeButton("Cancelar", null).setPositiveButton("Borrar", (d, w) -> { radio.journal().clear(); showSurprise(); }).show());
+        clearHistory = Ui.put(p, Widgets.outline(this, L.t("Borrar historial"), false), 32, 664, 144, 44);
+        clearHistory.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setMessage(L.t("¿Borrar el historial de radio? Tus favoritas y tus correcciones se quedan."))
+                .setNegativeButton(L.t("Cancelar"), null).setPositiveButton(L.t("Borrar"), (d, w) -> { radio.journal().clear(); showSurprise(); }).show());
         openFixes = Ui.put(p, Widgets.outline(this, "", false), 184, 664, 144, 44);
         openFixes.setOnClickListener(v -> go(FIXES));
         startList = Ui.put(p, plainList(), 26, 172, 308, 548);
@@ -651,7 +669,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void buildLink(FrameLayout p) {
         linkVitral = Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.VITRAL), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 6, 6, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 6, 6, 48, 48).setOnClickListener(v -> onBackPressed());
         linkTitle = Ui.put(p, sliding(Ui.text(this, "", 25, 600, Ui.TEXT, Gravity.CENTER_HORIZONTAL)), 32, 426, 296, 34);
         linkArtist = Ui.put(p, sliding(Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL)), 32, 460, 296, 21);
         linkMessage = Ui.text(this, "", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
@@ -659,7 +677,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         linkMessage.setLineSpacing(0, 1.25f);
         Ui.put(p, linkMessage, 44, 470, 272, 140);
         linkWhip = Ui.put(p, new Widgets.Whip(this), 32, 488, 296, 48);
-        linkWhip.setContentDescription("Avance de la canción");
+        linkWhip.setContentDescription(L.t("Avance de la canción"));
         linkWhip.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
                 if (user) linkElapsed.setText(Track.time(remote.duration() * v / s.getMax()));
@@ -672,11 +690,11 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         linkTotal = Ui.put(p, Ui.text(this, "", 13, 600, Ui.MUTED, Gravity.END), 228, 540, 100, 18);
         linkElapsed.setFontFeatureSettings("tnum");
         linkTotal.setFontFeatureSettings("tnum");
-        linkPrevious = Ui.put(p, new Widgets.Icon(this, Widgets.PREVIOUS, "Anterior", Ui.LINE, 28, true), 76, 580, 48, 48);
+        linkPrevious = Ui.put(p, new Widgets.Icon(this, Widgets.PREVIOUS, L.t("Anterior"), Ui.LINE, 28, true), 76, 580, 48, 48);
         linkPrevious.setOnClickListener(v -> remote.previous());
         linkPlay = Ui.put(p, new Widgets.Pill(this, 104, 64, 30), 128, 572, 104, 68);
         linkPlay.setOnClickListener(v -> remote.toggle());
-        linkNext = Ui.put(p, new Widgets.Icon(this, Widgets.NEXT, "Siguiente", Ui.LINE, 28, true), 236, 580, 48, 48);
+        linkNext = Ui.put(p, new Widgets.Icon(this, Widgets.NEXT, L.t("Siguiente"), Ui.LINE, 28, true), 236, 580, 48, 48);
         linkNext.setOnClickListener(v -> remote.next());
         linkAction = Ui.put(p, Widgets.outline(this, "", true), 60, 666, 240, 46);
         linkAction.setOnClickListener(v -> {
@@ -688,10 +706,10 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void buildSound(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, Ui.text(this, "Sonido", 26, 600, Ui.LINE, Gravity.START), 32, 36, 296, 36);
-        Ui.put(p, Ui.text(this, "Salida", 13, 400, Ui.MUTED, Gravity.START), 32, 88, 200, 18);
-        String[][] rows = {{"DAC USB", "Por el puerto Micro-USB"}, {"Audífonos o parlante", "Conector de 3.5 mm"},
-                {"Bluetooth", "Audífonos o parlante inalámbrico"}, {"Parlante del teléfono", "Cuando no hay nada conectado"}};
+        Ui.put(p, Ui.text(this, L.t("Sonido"), 26, 600, Ui.LINE, Gravity.START), 32, 36, 296, 36);
+        Ui.put(p, Ui.text(this, L.t("Salida"), 13, 400, Ui.MUTED, Gravity.START), 32, 88, 200, 18);
+        String[][] rows = {{L.t("DAC USB"), L.t("Por el puerto Micro-USB")}, {L.t("Audífonos o parlante"), L.t("Conector de 3.5 mm")},
+                {"Bluetooth", L.t("Audífonos o parlante inalámbrico")}, {L.t("Parlante del teléfono"), L.t("Cuando no hay nada conectado")}};
         for (int i = 0; i < 4; i++) {
             float y = 112 + 60 * i;
             Ui.put(p, Ui.text(this, rows[i][0], 15, 600, Ui.TEXT, Gravity.START), 32, y + 8, 200, 21);
@@ -701,12 +719,12 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             rule.setBackgroundColor(Ui.TRACK);
             Ui.put(p, rule, 32, y + 59, 296, 1);
         }
-        Button bt = Ui.put(p, Widgets.outline(this, "Conectar por Bluetooth", true), 32, 372, 296, 46);
+        Button bt = Ui.put(p, Widgets.outline(this, L.t("Conectar por Bluetooth"), true), 32, 372, 296, 46);
         bt.setOnClickListener(v -> openBluetooth());
-        Ui.put(p, Ui.text(this, "Volumen", 13, 600, Ui.TEXT, Gravity.START), 32, 452, 120, 18);
+        Ui.put(p, Ui.text(this, L.t("Volumen"), 13, 600, Ui.TEXT, Gravity.START), 32, 452, 120, 18);
         volumeWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 158, 452, 170, 18);
         volume = Ui.put(p, new Widgets.Volume(this), 24, 472, 312, 48);
-        volume.setContentDescription("Volumen de la música");
+        volume.setContentDescription(L.t("Volumen de la música"));
         volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
                 if (user) getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, v, 0);
@@ -715,29 +733,33 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
-        toneOpen = Ui.put(p, Widgets.outline(this, "Ecualizador", false), 32, 548, 296, 46);
+        toneOpen = Ui.put(p, Widgets.outline(this, L.t("Ecualizador"), false), 32, 548, 296, 46);
         toneOpen.setOnClickListener(v -> go(TONE));
         nav(p, SOUND);
     }
 
     private void buildTone(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
-        Ui.put(p, Ui.text(this, "Ecualizador", 24, 600, Ui.LINE, Gravity.START), 66, 36, 152, 36);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        TextView title = Ui.put(p, Ui.text(this, L.t("Ecualizador"), 24, 600, Ui.LINE, Gravity.START), 66, 36, 152, 36);
+        title.setSingleLine(false); // En una sola línea fija, Android no ajusta el tamaño.
+        title.setMaxLines(1);
+        title.setEllipsize(null);
+        title.setAutoSizeTextTypeUniformWithConfiguration(Math.round(16 * Ui.scale), Math.round(24 * Ui.scale), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
         toneSwitch = Ui.put(p, Widgets.outline(this, "", false), 224, 32, 104, 44);
         toneSwitch.setOnClickListener(v -> { if (player != null) { player.tone().turn(!player.tone().on()); showTone(); } });
         for (int i = 0; i < presets.length; i++) {
             String name = Tuning.NAMES[i];
-            presets[i] = Ui.put(p, Widgets.outline(this, name, false), 32 + 101 * (i % 3), 94 + 52 * (i / 3), 94, 44);
+            presets[i] = Ui.put(p, Widgets.outline(this, L.t(name), false), 32 + 101 * (i % 3), 94 + 52 * (i / 3), 94, 44);
             presets[i].setOnClickListener(v -> { if (player != null) { player.tone().choose(name); showTone(); } });
         }
         bands = Ui.put(p, new FrameLayout(this), 24, 208, 312, 268);
         toneWord = Ui.put(p, Ui.text(this, "", 14, 600, Ui.LINE, Gravity.CENTER_HORIZONTAL), 32, 486, 296, 20);
-        Ui.put(p, Ui.text(this, "Refuerzo de graves", 13, 600, Ui.TEXT, Gravity.START), 32, 532, 160, 18);
+        Ui.put(p, Ui.text(this, L.t("Refuerzo de graves"), 13, 600, Ui.TEXT, Gravity.START), 32, 532, 160, 18);
         bassWord = Ui.put(p, Ui.text(this, "", 13, 600, Ui.LINE, Gravity.END), 192, 532, 136, 18);
         bass = Ui.put(p, new Widgets.Volume(this), 24, 552, 312, 48);
         bass.setMax(20);
-        bass.setContentDescription("Refuerzo de graves");
+        bass.setContentDescription(L.t("Refuerzo de graves"));
         bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user && player != null) { player.tone().bass(v * 5); showTone(); } }
             @Override public void onStartTrackingTouch(SeekBar s) { }
@@ -772,12 +794,12 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void openApp(String name, String label) {
         Intent i = getPackageManager().getLaunchIntentForPackage(name);
-        if (i == null) say(label + " todavía no está instalada."); else startActivity(i);
+        if (i == null) say(L.t("{0} todavía no está instalada.", label)); else startActivity(i);
     }
 
     private void view(String address) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))); }
-        catch (android.content.ActivityNotFoundException e) { say("No hay una app para abrirlo."); }
+        catch (android.content.ActivityNotFoundException e) { say(L.t("No hay una app para abrirlo.")); }
     }
 
     private void openStore(String name) { view("https://play.google.com/store/apps/details?id=" + name); }
@@ -811,7 +833,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         radioSearch.setText("");
         main.removeCallbacks(radioLookup);
         radioTitle.setVisibility(View.VISIBLE);
-        radioFind.set(Widgets.FIND, "Buscar emisora", Ui.LINE);
+        radioFind.set(Widgets.FIND, L.t("Buscar emisora"), Ui.LINE);
     }
 
     private void closeRadioSearch() { hideRadioSearch(); loadRadio(); }
@@ -867,7 +889,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
                 Ui.put(bands, Ui.text(this, Tuning.hz(t.hz()[i]), 12, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL), step * i, 246, step, 18);
             }
         }
-        toneNote.setText(works ? "Se aplica a tu música y a la radio de Alondra, no a Spotify." : "Este teléfono no ofrece ecualizador para otras apps.");
+        toneNote.setText(works ? L.t("Se aplica a tu música y a la radio de Alondra, no a Spotify.") : L.t("Este teléfono no ofrece ecualizador para otras apps."));
         toneSwitch.setEnabled(works);
         for (Button b : presets) b.setEnabled(works);
         bass.setEnabled(works && t.hasBass());
@@ -877,14 +899,15 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void showTone() {
         if (player == null) return;
         Tone t = player.tone();
-        toneOpen.setText(t.on() ? "Ecualizador · " + t.name() : "Ecualizador · Apagado");
+        toneOpen.setText(L.t("Ecualizador · {0}", L.t(t.on() ? t.name() : "Apagado")));
         if (page != TONE) return;
         showingTone = true;
-        toneSwitch.setText(t.on() ? "Encendido" : "Apagado");
+        toneSwitch.setText(t.on() ? L.t("Encendido") : L.t("Apagado"));
         toneSwitch.setTextColor(t.on() ? Ui.ACCENT : Ui.MUTED);
         toneSwitch.setSelected(t.on());
-        for (Button b : presets) {
-            boolean chosen = t.on() && t.name().contentEquals(b.getText());
+        for (int i = 0; i < presets.length; i++) {
+            Button b = presets[i];
+            boolean chosen = t.on() && t.name().equals(Tuning.NAMES[i]);
             b.setSelected(chosen);
             b.setTextColor(chosen ? Ui.ACCENT : Ui.TEXT);
         }
@@ -894,15 +917,15 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             faders[i].active = t.on();
             faders[i].setProgress(levels[i] - t.low());
             faders[i].invalidate();
-            faders[i].setContentDescription(Tuning.hz(t.hz()[i]) + ", " + levels[i] + " decibelios");
+            faders[i].setContentDescription(L.t("{0}, {1} decibelios", Tuning.hz(t.hz()[i]), levels[i]));
             bandWords[i].setText(levels[i] > 0 ? "+" + levels[i] : "" + levels[i]);
             at[i] = faders[i].getProgress() / Math.max(1f, faders[i].getMax());
         }
         if (curve != null) curve.show(at, t.on());
         bass.setProgress(t.bass() / 5);
-        bassWord.setText(t.hasBass() ? t.bass() + " % · " + Tuning.bassWord(t.bass()) : "No disponible");
+        bassWord.setText(t.hasBass() ? L.t("{0} %", t.bass()) + " · " + L.t(Tuning.bassWord(t.bass())) : L.t("No disponible"));
         boolean risky = t.on() && Tuning.risky(levels, t.bass());
-        toneWord.setText(!t.on() ? "Apagado · sonido original" : t.name() + " · " + Tuning.word(levels, t.bass()));
+        toneWord.setText(!t.on() ? L.t("Apagado · sonido original") : L.t(t.name()) + " · " + L.t(Tuning.word(levels, t.bass())));
         toneWord.setTextColor(risky ? Ui.ACCENT : Ui.LINE);
         showingTone = false;
     }
@@ -913,12 +936,12 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         String wanted = radioSearch.getVisibility() == View.VISIBLE ? radioSearch.getText().toString().trim() : "";
         boolean searching = wanted.length() >= 2, choosing = !searching && picking != NOTHING;
         for (int i = 0; i < 3; i++) mark(radioTabs[i], !searching && i == radioTab);
-        radioTitle.setText(!choosing ? "Radio" : picking == GENRE ? "Elige género" : picking == COUNTRY ? "Elige país" : "Elige zona");
+        radioTitle.setText(!choosing ? L.t("Radio") : picking == GENRE ? L.t("Elige género") : picking == COUNTRY ? L.t("Elige país") : L.t("Elige zona"));
         boolean filters = !searching && !choosing && radioTab != FAVORITES;
         String genre = radio.genre(), country = radio.country(), zone = radio.zone();
-        byGenre.setText(genre.isEmpty() ? "Todo género ▾" : genre + " ▾");
-        byPlace.setText(country.isEmpty() ? "Todo el mundo ▾" : Radio.countryName(country) + " ▾");
-        byZone.setText(zone.isEmpty() ? "Todos los Andes ▾" : zone + " ▾");
+        byGenre.setText(L.t(genre.isEmpty() ? "Todo género" : genre) + " ▾");
+        byPlace.setText((country.isEmpty() ? L.t("Todo el mundo") : Radio.countryName(country)) + " ▾");
+        byZone.setText((zone.isEmpty() ? L.t("Todos los Andes") : zone) + " ▾");
         byGenre.setVisibility(filters && radioTab == EXPLORE ? View.VISIBLE : View.GONE);
         byPlace.setVisibility(byGenre.getVisibility());
         byZone.setVisibility(filters && radioTab == ANDEAN ? View.VISIBLE : View.GONE);
@@ -930,17 +953,17 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         radioLoaded = false;
         if (choosing && picking != COUNTRY) { showChoices(picking == GENRE ? Radio.genres() : Radio.zones(), null); return; }
         if (!searching && !choosing && radioTab == FAVORITES) {
-            showStations(radio.favorites(), null, "Aún no tienes favoritas.\nToca el corazón mientras suena una emisora.");
+            showStations(radio.favorites(), null, L.t("Aún no tienes favoritas.\nToca el corazón mientras suena una emisora."));
             return;
         }
         radioList.setVisibility(View.GONE);
         radioRetry.setVisibility(View.GONE);
         radioEmpty.setVisibility(View.VISIBLE);
-        radioEmpty.setText(choosing ? "Buscando países…" : "Buscando emisoras…");
+        radioEmpty.setText(choosing ? L.t("Buscando países…") : L.t("Buscando emisoras…"));
         if (choosing) { radio.countries((found, error) -> { if (ask == radioAsk) showChoices(found, error); }); return; }
         Radio.Result<List<Track>> done = (found, error) -> {
-            if (ask == radioAsk) showStations(found, error, searching ? "No encontré emisoras.\nPrueba con otra palabra."
-                    : "No hay emisoras con esa combinación.\nPrueba otro género o lugar.");
+            if (ask == radioAsk) showStations(found, error, searching ? L.t("No encontré emisoras.\nPrueba con otra palabra.")
+                    : L.t("No hay emisoras con esa combinación.\nPrueba otro género o lugar."));
         };
         if (searching) radio.search(wanted, done);
         else if (radioTab == ANDEAN) radio.andean(zone, done);
@@ -950,7 +973,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void showChoices(List<Radio.Choice> found, String error) {
         choiceAdapter.items = found == null ? new ArrayList<>() : found;
         choiceAdapter.chosen = picking == GENRE ? radio.genre() : picking == COUNTRY ? radio.country() : radio.zone();
-        showRadioList(choiceAdapter, error, "No encontré opciones.");
+        showRadioList(choiceAdapter, error, L.t("No encontré opciones."));
     }
 
     private void showStations(List<Track> found, String error, String none) {
@@ -964,31 +987,31 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         boolean nothing = wanted.getCount() == 0;
         radioList.setVisibility(nothing ? View.GONE : View.VISIBLE);
         radioEmpty.setVisibility(nothing ? View.VISIBLE : View.GONE);
-        radioEmpty.setText(error != null ? error + "\nRevisa el Wi-Fi." : none);
+        radioEmpty.setText(error != null ? error + "\n" + L.t("Revisa el Wi-Fi.") : none);
         radioRetry.setVisibility(error != null ? View.VISIBLE : View.GONE);
     }
 
     private void buildFixes(FrameLayout p) {
         Ui.put(p, new Widgets.Backdrop(this, Widgets.Backdrop.OCTAGON), 0, 0, 360, 760);
-        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, "Volver", Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
-        Ui.put(p, Ui.text(this, "Mis correcciones", 24, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
+        Ui.put(p, new Widgets.Icon(this, Widgets.BACK, L.t("Volver"), Ui.LINE, 24, false), 18, 30, 48, 48).setOnClickListener(v -> onBackPressed());
+        Ui.put(p, Ui.text(this, L.t("Mis correcciones"), 24, 600, Ui.LINE, Gravity.START), 68, 36, 260, 36);
         fixList = Ui.put(p, plainList(), 26, 92, 308, 490);
         fixList.setAdapter(fixAdapter);
         fixList.setOnItemClickListener((a, v, i, id) -> editFix(fixAdapter.items.get(i)));
-        fixEmpty = Ui.text(this, "Aún no tienes correcciones.\nCuando una sorpresa no suene a lo que dice, toca «No coincide».", 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        fixEmpty = Ui.text(this, L.t("Aún no tienes correcciones.\nCuando una sorpresa no suene a lo que dice, toca «No coincide»."), 15, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
         fixEmpty.setSingleLine(false);
         fixEmpty.setLineSpacing(0, 1.25f);
         Ui.put(p, fixEmpty, 44, 230, 272, 110);
-        TextView note = Ui.text(this, "Se comparte solo esta lista: emisoras y géneros. Nada de tu historial, y tú eliges a quién.", 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
+        TextView note = Ui.text(this, L.t("Se comparte solo esta lista: emisoras y géneros. Nada de tu historial, y tú eliges a quién."), 13, 400, Ui.MUTED, Gravity.CENTER_HORIZONTAL);
         note.setSingleLine(false);
         note.setLineSpacing(0, 1.2f);
         Ui.put(p, note, 36, 592, 288, 56);
-        shareFixes = Ui.put(p, Widgets.outline(this, "Compartir", true), 90, 664, 180, 44);
+        shareFixes = Ui.put(p, Widgets.outline(this, L.t("Compartir"), true), 90, 664, 180, 44);
         shareFixes.setOnClickListener(v -> {
             List<Fixes.Fix> out = new ArrayList<>();
             for (Fixes.Fix f : fixAdapter.items) out.add(new Fixes.Fix(f.station, f.name, f.country.isEmpty() ? "" : Radio.countryName(f.country), f.expected, f.heard));
             startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, "Correcciones de Alondra").putExtra(Intent.EXTRA_TEXT, Fixes.share(out)), "Compartir correcciones"));
+                    .putExtra(Intent.EXTRA_SUBJECT, L.t("Correcciones de Alondra")).putExtra(Intent.EXTRA_TEXT, Fixes.share(out)), L.t("Compartir correcciones")));
         });
     }
 
@@ -1004,12 +1027,14 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     /** Decir qué sonaba es opcional; también se puede quitar la corrección. */
     private void editFix(Fixes.Fix f) {
         List<String> names = new ArrayList<>();
-        names.add("No lo sé");
-        for (Compass.Genre g : Compass.genres()) if (!g.name.equals(f.expected)) names.add(g.name);
-        new android.app.AlertDialog.Builder(this).setTitle("¿Qué sonaba en " + f.name + "?")
-                .setItems(names.toArray(new String[0]), (d, i) -> { radio.journal().heard(f.station, i == 0 ? "" : names.get(i)); showFixes(); })
-                .setNeutralButton("Quitar corrección", (d, w) -> { radio.journal().forgive(f.station); showFixes(); })
-                .setNegativeButton("Cancelar", null).show();
+        List<String> shown = new ArrayList<>();
+        names.add("");
+        shown.add(L.t("No lo sé"));
+        for (Compass.Genre g : Compass.genres()) if (!g.name.equals(f.expected)) { names.add(g.name); shown.add(L.t(g.name)); }
+        new android.app.AlertDialog.Builder(this).setTitle(L.t("¿Qué sonaba en {0}?", f.name))
+                .setItems(shown.toArray(new String[0]), (d, i) -> { radio.journal().heard(f.station, names.get(i)); showFixes(); })
+                .setNeutralButton(L.t("Quitar corrección"), (d, w) -> { radio.journal().forgive(f.station); showFixes(); })
+                .setNegativeButton(L.t("Cancelar"), null).show();
     }
 
     private void openSurprise() {
@@ -1020,8 +1045,8 @@ public final class MainActivity extends Activity implements PlayerService.Listen
 
     private void pickStart(boolean open) {
         startAdapter.items = new ArrayList<>();
-        startAdapter.items.add(new Radio.Choice("", "Según lo que escucho", ""));
-        for (Compass.Genre g : Compass.genres()) startAdapter.items.add(new Radio.Choice(g.name, g.name, ""));
+        startAdapter.items.add(new Radio.Choice("", L.t("Según lo que escucho"), ""));
+        for (Compass.Genre g : Compass.genres()) startAdapter.items.add(new Radio.Choice(g.name, L.t(g.name), ""));
         startAdapter.chosen = radio.chosenStart();
         startAdapter.notifyDataSetChanged();
         startList.setVisibility(open ? View.VISIBLE : View.GONE);
@@ -1032,21 +1057,21 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void showSurprise() {
         String from = radio.start();
         boolean set = !from.isEmpty(), chosen = !radio.chosenStart().isEmpty();
-        startWord.setText(!set ? "Elige un género para empezar" : chosen ? "Partimos del género que elegiste" : radio.journal().genres().isEmpty() ? "Partimos de tus emisoras favoritas" : "Partimos de lo que escuchas y tus favoritas");
-        startButton.setText(set ? from + " ▾" : "Elegir género ▾");
-        wayWords[0].setText(set ? "Más " + Compass.said(from) + ", en una emisora que no conoces" : "Tu género, en una emisora que no conoces");
+        startWord.setText(!set ? L.t("Elige un género para empezar") : chosen ? L.t("Partimos del género que elegiste") : radio.journal().genres().isEmpty() ? L.t("Partimos de tus emisoras favoritas") : L.t("Partimos de lo que escuchas y tus favoritas"));
+        startButton.setText(L.t(set ? from : "Elegir género") + " ▾");
+        wayWords[0].setText(set ? L.t("Más {0}, en una emisora que no conoces", Compass.said(from)) : L.t("Tu género, en una emisora que no conoces"));
         List<String> kin = set ? Compass.kin(from) : null, far = set ? Compass.targets(from, Compass.FAR) : null;
-        wayWords[1].setText(set ? "Géneros emparentados: " + some(kin) : "Un género emparentado con el tuyo");
-        wayWords[2].setText(set ? "Lo más lejano en el mapa: " + some(far) : "Lo más lejano en el mapa de géneros");
+        wayWords[1].setText(set ? L.t("Géneros emparentados: {0}", some(kin)) : L.t("Un género emparentado con el tuyo"));
+        wayWords[2].setText(set ? L.t("Lo más lejano en el mapa: {0}", some(far)) : L.t("Lo más lejano en el mapa de géneros"));
         for (FrameLayout f : ways) enable(f, set && !surprising);
         int n = radio.journal().stations();
-        historyWord.setText(n == 0 ? "Una emisora cuenta tras 3 minutos de escucha.\nEl historial se queda en este teléfono." : (n == 1 ? "1 emisora escuchada." : n + " emisoras escuchadas.") + "\nEl historial se queda en este teléfono.");
+        historyWord.setText((n == 0 ? L.t("Una emisora cuenta tras 3 minutos de escucha.") : n == 1 ? L.t("1 emisora escuchada.") : L.t("{0} emisoras escuchadas.", n)) + "\n" + L.t("El historial se queda en este teléfono."));
         int off = radio.journal().rejected().size();
-        openFixes.setText(off == 0 ? "Correcciones" : "Correcciones · " + off);
+        openFixes.setText(off == 0 ? L.t("Correcciones") : L.t("Correcciones · {0}", off));
         enable(clearHistory, !radio.journal().isEmpty());
     }
 
-    private static String some(List<String> names) { return String.join(", ", names.subList(0, Math.min(3, names.size()))) + (names.size() > 3 ? "…" : ""); }
+    private static String some(List<String> names) { List<String> shown = new ArrayList<>(); for (String n : names.subList(0, Math.min(3, names.size()))) shown.add(L.t(n)); return String.join(", ", shown) + (names.size() > 3 ? "…" : ""); }
 
     private void surprise(int way) {
         String from = radio.start();
@@ -1054,19 +1079,19 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         lastWay = way;
         surprising = true;
         int ask = ++surpriseAsk;
-        surpriseWord.setText("Buscando una sorpresa…");
-        another.setText("Buscando…");
+        surpriseWord.setText(L.t("Buscando una sorpresa…"));
+        another.setText(L.t("Buscando…"));
         enable(another, false);
         enable(mismatch, false);
         showSurprise();
         radio.surprise(from, way, (found, error) -> {
             if (ask != surpriseAsk) return;
             surprising = false;
-            another.setText("Otra sorpresa");
+            another.setText(L.t("Otra sorpresa"));
             enable(another, true);
             enable(mismatch, true);
             boolean none = error != null || found.isEmpty();
-            String problem = error != null ? error + " Revisa el Wi-Fi." : "No encontré emisoras. Prueba otro camino.";
+            String problem = error != null ? error + " " + L.t("Revisa el Wi-Fi.") : L.t("No encontré emisoras. Prueba otro camino.");
             surpriseWord.setText(none ? problem : "");
             showSurprise();
             if (none) { if (page != SURPRISE) say(problem); return; }
@@ -1079,10 +1104,10 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void showHeart(Track t) {
         boolean on = radio.isFavorite(t);
         heart.solid = on;
-        heart.set(Widgets.HEART, on ? "Quitar de Favoritas" : "Guardar en Favoritas", on ? Ui.ACCENT : Ui.MUTED);
+        heart.set(Widgets.HEART, on ? L.t("Quitar de Favoritas") : L.t("Guardar en Favoritas"), on ? Ui.ACCENT : Ui.MUTED);
     }
 
-    private String linkWord(String app) { return !installed(app) ? "Sin instalar" : !remote.supported() ? "Abrir" : remote.playing(app) ? "Suena ahora" : remote.allowed() ? "Controlar" : "Conectar"; }
+    private String linkWord(String app) { return !installed(app) ? L.t("Sin instalar") : !remote.supported() ? L.t("Abrir") : remote.playing(app) ? L.t("Suena ahora") : remote.allowed() ? L.t("Controlar") : L.t("Conectar"); }
 
     private void showLink() {
         spotifySub.setText(linkWord(Remote.SPOTIFY));
@@ -1093,10 +1118,10 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         for (View v : new View[]{linkArtist, linkWhip, linkElapsed, linkTotal, linkPrevious, linkPlay, linkNext}) v.setVisibility(has ? View.VISIBLE : View.INVISIBLE);
         linkMessage.setVisibility(has ? View.INVISIBLE : View.VISIBLE);
         put(linkTitle, has ? remote.title() : name);
-        linkAction.setText(!here ? "Ver en Play Store" : !allowed ? "Dar acceso" : "Abrir " + name);
-        linkMessage.setText(!here ? name + " no está instalada en este teléfono."
-                : !allowed ? "Para ver y controlar lo que suena, Android pide activar «Alondra» en Acceso a notificaciones. Alondra no lee ni guarda tus notificaciones."
-                : "Abre " + name + " y pon algo.\nAl volver aquí podrás controlarlo.");
+        linkAction.setText(!here ? L.t("Ver en Play Store") : !allowed ? L.t("Dar acceso") : L.t("Abrir {0}", name));
+        linkMessage.setText(!here ? L.t("{0} no está instalada en este teléfono.", name)
+                : !allowed ? L.t("Para ver y controlar lo que suena, Android pide activar «Alondra» en Acceso a notificaciones. Alondra no lee ni guarda tus notificaciones.")
+                : L.t("Abre {0} y pon algo.\nAl volver aquí podrás controlarlo.", name));
         android.graphics.Bitmap cover = has ? remote.cover() : null;
         Object wanted = cover != null ? cover : linked;
         if (wanted != linkCover) {
@@ -1122,7 +1147,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         linkWhip.setVisibility(remote.available() && end > 0 ? View.VISIBLE : View.INVISIBLE);
         linkTotal.setText(end > 0 ? Track.time(end) : "");
         if (linkDragging) return;
-        linkElapsed.setText(end > 0 ? Track.time(at) : "En vivo");
+        linkElapsed.setText(end > 0 ? Track.time(at) : L.t("En vivo"));
         linkWhip.setProgress(end <= 0 ? 0 : (int) (at * linkWhip.getMax() / end));
     }
 
@@ -1134,17 +1159,17 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         boolean playing = player.isPlaying();
         homePlay.set(playing);
         nowPlay.set(playing);
-        miniPlay.set(playing ? Widgets.PAUSE : Widgets.PLAY, playing ? "Pausar" : "Reproducir", Ui.ACCENT);
-        homeHint.setText(t == null ? "Tu música" : t.live() ? "Radio en vivo" : playing ? "Suena ahora" : "Seguir escuchando");
-        put(homeTitle, t == null ? "Elige algo" : t.title);
-        homeSub.setText(t == null ? "o pulsa reproducir" : t.live() ? t.artist : t.album);
+        miniPlay.set(playing ? Widgets.PAUSE : Widgets.PLAY, playing ? L.t("Pausar") : L.t("Reproducir"), Ui.ACCENT);
+        homeHint.setText(t == null ? L.t("Tu música") : t.live() ? L.t("Radio en vivo") : playing ? L.t("Suena ahora") : L.t("Seguir escuchando"));
+        put(homeTitle, t == null ? L.t("Elige algo") : t.title);
+        homeSub.setText(t == null ? L.t("o pulsa reproducir") : t.live() ? t.artist : t.album);
         homeCover.show(t);
         miniCover.show(t);
         mini.setVisibility(t == null ? View.INVISIBLE : View.VISIBLE);
-        shuffle.set(Widgets.SHUFFLE, player.shuffle() ? "Aleatorio, activado" : "Aleatorio, desactivado", player.shuffle() ? Ui.ACCENT : Ui.MUTED);
+        shuffle.set(Widgets.SHUFFLE, player.shuffle() ? L.t("Aleatorio, activado") : L.t("Aleatorio, desactivado"), player.shuffle() ? Ui.ACCENT : Ui.MUTED);
         int r = player.repeat();
         repeat.set(r == PlayQueue.REPEAT_ONE ? Widgets.REPEAT_ONE : Widgets.REPEAT,
-                r == PlayQueue.REPEAT_OFF ? "Repetir, desactivado" : r == PlayQueue.REPEAT_ALL ? "Repetir todo" : "Repetir esta canción", r == PlayQueue.REPEAT_OFF ? Ui.MUTED : Ui.ACCENT);
+                r == PlayQueue.REPEAT_OFF ? L.t("Repetir, desactivado") : r == PlayQueue.REPEAT_ALL ? L.t("Repetir todo") : L.t("Repetir esta canción"), r == PlayQueue.REPEAT_OFF ? Ui.MUTED : Ui.ACCENT);
         if (t != null) {
             boolean live = t.live();
             put(nowTitle, t.title);
@@ -1183,7 +1208,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     private void showPosition() {
         if (player == null || player.current() == null) return;
         if (player.live()) {
-            String word = player.connecting() ? "Conectando…" : player.isPlaying() ? "En vivo" : "En pausa";
+            String word = player.connecting() ? L.t("Conectando…") : player.isPlaying() ? L.t("En vivo") : L.t("En pausa");
             elapsed.setText(word);
             total.setText("");
             miniSub.setText(player.current().artist + " · " + word);
@@ -1235,13 +1260,13 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         boolean searching = search.getVisibility() == View.VISIBLE;
         boolean open = detail != null && !searching;
         if (detail != null) detail = refreshed(detail);
-        libraryTitle.setText(open ? detail.title : "Mi música");
+        libraryTitle.setText(open ? detail.title : L.t("Mi música"));
         ((FrameLayout.LayoutParams) libraryTitle.getLayoutParams()).leftMargin = Ui.px(open ? 68 : 32);
         ((FrameLayout.LayoutParams) libraryTitle.getLayoutParams()).width = Ui.px(open ? 218 : 250);
         libraryTitle.requestLayout();
         libraryTitle.setVisibility(searching ? View.GONE : View.VISIBLE);
         libraryBack.setVisibility(open ? View.VISIBLE : View.GONE);
-        find.set(searching ? Widgets.CLOSE : Widgets.FIND, searching ? "Cerrar búsqueda" : "Buscar", Ui.LINE);
+        find.set(searching ? Widgets.CLOSE : Widgets.FIND, searching ? L.t("Cerrar búsqueda") : L.t("Buscar"), Ui.LINE);
         tabs.setVisibility(open || searching ? View.GONE : View.VISIBLE);
         detailActions.setVisibility(open ? View.VISIBLE : View.GONE);
         for (int i = 0; i < 4; i++) {
@@ -1258,10 +1283,10 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         list.setVisibility(!asGrid && !none ? View.VISIBLE : View.GONE);
         empty.setVisibility(none ? View.VISIBLE : View.GONE);
         emptyAction.setVisibility(none && !allowed() ? View.VISIBLE : View.GONE);
-        empty.setText(!allowed() ? "Alondra necesita permiso para ver la música guardada en este teléfono."
-                : !scanned ? "Buscando música…"
-                : searching && !library.songs.isEmpty() ? "No hay canciones con ese nombre."
-                : "Aún no hay música.\nCopia canciones a la carpeta Music del teléfono o a la microSD.");
+        empty.setText(!allowed() ? L.t("Alondra necesita permiso para ver la música guardada en este teléfono.")
+                : !scanned ? L.t("Buscando música…")
+                : searching && !library.songs.isEmpty() ? L.t("No hay canciones con ese nombre.")
+                : L.t("Aún no hay música.\nCopia canciones a la carpeta Music del teléfono o a la microSD."));
     }
 
     private Library.Group refreshed(Library.Group g) {
@@ -1289,7 +1314,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         if (b != null) {
             int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
             boolean plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
-            batteryWord.setText(level + " % · " + (plugged ? "Conectada" : level < 15 ? "Muy baja" : level < 30 ? "Baja" : "Bien"));
+            batteryWord.setText(L.t(plugged ? "{0} % · Conectada" : level < 15 ? "{0} % · Muy baja" : level < 30 ? "{0} % · Baja" : "{0} % · Bien", level));
             int color = level < 30 && !plugged ? Ui.ACCENT : Ui.LINE;
             batteryWord.setTextColor(color);
             batteryBar.set(level / 100f, color);
@@ -1315,15 +1340,15 @@ public final class MainActivity extends Activity implements PlayerService.Listen
     }
 
     private void showSpace(boolean inside, int used) {
-        storageName.setText(inside ? "Memoria interna" : "microSD");
-        storageWord.setText(used + " % · " + (used >= 95 ? "Casi llena" : used >= 80 ? "Poco espacio" : "Con espacio"));
+        storageName.setText(inside ? L.t("Memoria interna") : "microSD");
+        storageWord.setText(L.t(used >= 95 ? "{0} % · Casi llena" : used >= 80 ? "{0} % · Poco espacio" : "{0} % · Con espacio", used));
         storageWord.setTextColor(used >= 80 ? Ui.ACCENT : Ui.LINE);
         storageBar.set(used / 100f, used >= 80 ? Ui.ACCENT : Ui.LINE);
     }
 
     private void showVolume() {
         int v = volume.getProgress() * 100 / Math.max(1, volume.getMax());
-        volumeWord.setText(v + " % · " + (v == 0 ? "Silencio" : v < 35 ? "Bajo" : v <= 75 ? "Normal" : "Alto"));
+        volumeWord.setText(L.t(v == 0 ? "{0} % · Silencio" : v < 35 ? "{0} % · Bajo" : v <= 75 ? "{0} % · Normal" : "{0} % · Alto", v));
         volumeWord.setTextColor(v > 75 ? Ui.ACCENT : Ui.LINE);
     }
 
@@ -1344,14 +1369,14 @@ public final class MainActivity extends Activity implements PlayerService.Listen
         AudioDeviceInfo routed = player == null ? null : player.routedDevice();
         int real = routed == null ? -1 : kind(routed.getType());
         int now = real >= 0 ? real : present[2] ? 2 : present[0] ? 0 : present[1] ? 1 : 3;
-        String[] names = {"DAC USB", "Conector de 3.5 mm", "Bluetooth", "Parlante del teléfono"};
+        String[] names = {L.t("DAC USB"), L.t("Conector de 3.5 mm"), "Bluetooth", L.t("Parlante del teléfono")};
         for (int i = 0; i < 4; i++) {
-            outputWords[i].setText(i == now ? (real >= 0 ? "En uso" : "Lista") : present[i] ? "Conectada" : "Sin conectar");
-            if (i == 3 && i != now) outputWords[i].setText("En espera");
+            outputWords[i].setText(i == now ? (real >= 0 ? L.t("En uso") : L.t("Lista")) : present[i] ? L.t("Conectada") : L.t("Sin conectar"));
+            if (i == 3 && i != now) outputWords[i].setText(L.t("En espera"));
             outputWords[i].setTextColor(i == now ? Ui.OK : Ui.MUTED);
         }
-        status.setText("Listo · " + names[now]);
-        route.setText((real >= 0 ? "Suena por: " : "Saldrá por: ") + names[now]);
+        status.setText(L.t("Listo · {0}", names[now]));
+        route.setText(L.t(real >= 0 ? "Suena por: {0}" : "Saldrá por: {0}", names[now]));
     }
 
     // ---- Listas ----
@@ -1406,7 +1431,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             boolean on = c.key.equals(chosen);
             ((TextView) f.getChildAt(0)).setText(c.label);
             ((TextView) f.getChildAt(0)).setTextColor(on ? Ui.ACCENT : Ui.TEXT);
-            ((TextView) f.getChildAt(1)).setText(on ? "Elegido" : c.detail);
+            ((TextView) f.getChildAt(1)).setText(on ? L.t("Elegido") : c.detail);
             return f;
         }
     }
@@ -1426,7 +1451,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             }
             Fixes.Fix x = items.get(i);
             ((TextView) f.getChildAt(0)).setText(x.name);
-            ((TextView) f.getChildAt(1)).setText("No era " + Compass.said(x.expected) + (x.heard.isEmpty() ? " · ¿qué sonaba?" : " · sonaba " + Compass.said(x.heard)));
+            ((TextView) f.getChildAt(1)).setText(x.heard.isEmpty() ? L.t("No era {0} · ¿qué sonaba?", Compass.said(x.expected)) : L.t("No era {0} · sonaba {1}", Compass.said(x.expected), Compass.said(x.heard)));
             return f;
         }
     }
@@ -1452,7 +1477,7 @@ public final class MainActivity extends Activity implements PlayerService.Listen
             TextView title = (TextView) f.getChildAt(0);
             title.setText(t.title);
             title.setTextColor(current ? Ui.ACCENT : Ui.TEXT);
-            ((TextView) f.getChildAt(1)).setText((current ? "Suena ahora · " : "") + t.artist + (t.live() && !t.album.isEmpty() ? " · " + t.album : ""));
+            ((TextView) f.getChildAt(1)).setText(current ? L.t("Suena ahora · {0}", t.artist + (t.live() && !t.album.isEmpty() ? " · " + t.album : "")) : t.artist + (t.live() && !t.album.isEmpty() ? " · " + t.album : ""));
             ((TextView) f.getChildAt(2)).setText(t.live() ? "" : Track.time(t.duration));
             int width = Ui.px(t.live() ? 292 : 232); // Las emisoras no muestran duración: el texto usa ese espacio.
             for (int k = 0; k < 2; k++) if (f.getChildAt(k).getLayoutParams().width != width) {

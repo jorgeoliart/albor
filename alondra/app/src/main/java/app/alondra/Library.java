@@ -50,13 +50,13 @@ final class Library {
                 if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
                 String volume = text(c.getString(9), "");
                 boolean sd = !volume.isEmpty() && !volume.startsWith("external");
-                found.add(new Track(c.getLong(0), text(c.getString(1), "Sin título"),
-                        text(c.getString(2), "Artista desconocido"), text(c.getString(3), "Sin álbum"),
+                found.add(new Track(c.getLong(0), text(c.getString(1), L.t("Sin título")),
+                        text(c.getString(2), L.t("Artista desconocido")), text(c.getString(3), L.t("Sin álbum")),
                         c.getLong(4), c.getLong(5), c.getInt(6),
-                        path.isEmpty() ? (sd ? "microSD" : "Memoria interna") : path, text(c.getString(8), ""), sd));
+                        path.isEmpty() ? (sd ? "microSD" : L.t("Memoria interna")) : path, text(c.getString(8), ""), sd));
             }
         }
-        Collator order = Collator.getInstance(new Locale("es"));
+        Collator order = Collator.getInstance(L.locale());
         found.sort((a, b) -> order.compare(a.title, b.title));
         return new Library(found);
     }
@@ -71,22 +71,22 @@ final class Library {
             String key = by == 0 ? "" + t.albumId : by == 1 ? t.artist : (t.onSdCard ? "sd:" : "int:") + t.folder;
             map.computeIfAbsent(key, k -> new ArrayList<>()).add(t);
         }
-        Collator order = Collator.getInstance(new Locale("es"));
+        Collator order = Collator.getInstance(L.locale());
         List<Group> out = new ArrayList<>();
         for (List<Track> l : map.values()) {
             Track f = l.get(0);
             if (by == 0) l.sort((a, b) -> a.number != b.number ? Integer.compare(a.number, b.number) : order.compare(a.title, b.title));
             if (by == 1) l.sort((a, b) -> !a.album.equals(b.album) ? order.compare(a.album, b.album) : Integer.compare(a.number, b.number));
-            String count = l.size() == 1 ? "1 canción" : l.size() + " canciones";
+            String count = l.size() == 1 ? L.t("1 canción") : L.t("{0} canciones", l.size());
             if (by == 0) {
                 boolean same = true;
                 for (Track t : l) same &= t.artist.equals(f.artist);
-                out.add(new Group(f.album, same ? f.artist : "Varios artistas", l));
+                out.add(new Group(f.album, same ? f.artist : L.t("Varios artistas"), l));
             } else if (by == 1) {
                 out.add(new Group(f.artist, count, l));
             } else {
                 out.add(new Group(f.folder.substring(f.folder.lastIndexOf('/') + 1),
-                        count + " · " + (f.onSdCard ? "microSD" : "Memoria interna"), l));
+                        count + " · " + (f.onSdCard ? "microSD" : L.t("Memoria interna")), l));
             }
         }
         Collections.sort(out, (a, b) -> order.compare(a.title, b.title));

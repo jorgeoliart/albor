@@ -1,0 +1,339 @@
+es|en|fr|pt|it
+# Una frase por línea y una columna por idioma. {0}, {1}… se reemplazan por datos; \n es un salto de línea.
+# --- Inicio y navegación
+Inicio|Home|Accueil|Início|Home
+Biblioteca|Library|Bibliothèque|Biblioteca|Libreria
+Sonido|Sound|Son|Som|Suono
+Idioma|Language|Langue|Idioma|Lingua
+Automático|Automatic|Automatique|Automático|Automatico
+Abrir lo que suena|Open what's playing|Ouvrir la lecture en cours|Abrir o que está tocando|Apri il brano in corso
+Mi música|My music|Ma musique|Minha música|La mia musica
+En el teléfono|On this phone|Sur le téléphone|No telefone|Sul telefono
+Radio|Radio|Radio|Rádio|Radio
+Emisoras en vivo|Live stations|Radios en direct|Rádios ao vivo|Radio in diretta
+Batería|Battery|Batterie|Bateria|Batteria
+Memoria interna|Internal storage|Mémoire interne|Memória interna|Memoria interna
+Tu música|Your music|Ta musique|Sua música|La tua musica
+Radio en vivo|Live radio|Radio en direct|Rádio ao vivo|Radio in diretta
+Suena ahora|Playing now|En lecture|Tocando agora|In riproduzione
+Seguir escuchando|Keep listening|Reprendre l'écoute|Continuar ouvindo|Continua l'ascolto
+Elige algo|Pick something|Choisis|Escolha algo|Scegli
+o pulsa reproducir|or press play|ou lance la lecture|ou aperte o play|o premi play
+{0} % · Conectada|{0}% · Plugged in|{0} % · Branchée|{0}% · Conectada|{0}% · Collegata
+{0} % · Muy baja|{0}% · Very low|{0} % · Très faible|{0}% · Muito baixa|{0}% · Molto bassa
+{0} % · Baja|{0}% · Low|{0} % · Faible|{0}% · Baixa|{0}% · Bassa
+{0} % · Bien|{0}% · Good|{0} % · Bien|{0}% · Boa|{0}% · Buona
+{0} % · Casi llena|{0}% · Almost full|{0} % · Presque pleine|{0}% · Quase cheia|{0}% · Quasi piena
+{0} % · Poco espacio|{0}% · Low space|{0} % · Peu d'espace|{0}% · Pouco espaço|{0}% · Poco spazio
+{0} % · Con espacio|{0}% · Space left|{0} % · De la place|{0}% · Com espaço|{0}% · C'è spazio
+Listo · {0}|Ready · {0}|Prêt · {0}|Pronto · {0}|Pronto · {0}
+# --- Biblioteca y reproducción
+Volver|Back|Retour|Voltar|Indietro
+Canción, artista o álbum|Song, artist or album|Titre, artiste ou album|Música, artista ou álbum|Brano, artista o album
+Buscar|Search|Rechercher|Buscar|Cerca
+Cerrar búsqueda|Close search|Fermer la recherche|Fechar busca|Chiudi ricerca
+Álbumes|Albums|Albums|Álbuns|Album
+Artistas|Artists|Artistes|Artistas|Artisti
+Canciones|Songs|Titres|Músicas|Brani
+Carpetas|Folders|Dossiers|Pastas|Cartelle
+Reproducir todo|Play all|Tout lire|Tocar tudo|Riproduci tutto
+Aleatorio|Shuffle|Aléatoire|Aleatório|Casuale
+Permitir acceso a la música|Allow access to music|Autoriser l'accès|Permitir acesso à música|Consenti l'accesso
+Reproducir|Play|Lecture|Tocar|Riproduci
+Pausar|Pause|Pause|Pausar|Pausa
+Ver la cola|Show queue|Voir la file|Ver a fila|Vedi la coda
+En cola|Queue|File d'attente|Na fila|In coda
+Avance de la canción|Song progress|Progression du titre|Progresso da música|Avanzamento del brano
+Aleatorio activado|Shuffle on|Lecture aléatoire activée|Aleatório ativado|Casuale attivato
+Aleatorio desactivado|Shuffle off|Lecture aléatoire désactivée|Aleatório desativado|Casuale disattivato
+Aleatorio, activado|Shuffle, on|Aléatoire, activé|Aleatório, ativado|Casuale, attivo
+Aleatorio, desactivado|Shuffle, off|Aléatoire, désactivé|Aleatório, desativado|Casuale, non attivo
+Anterior|Previous|Précédent|Anterior|Precedente
+Siguiente|Next|Suivant|Próxima|Successivo
+Repetir todo|Repeat all|Tout répéter|Repetir tudo|Ripeti tutto
+Repetir esta canción|Repeat this song|Répéter ce titre|Repetir esta música|Ripeti questo brano
+Sin repetir|Repeat off|Sans répétition|Sem repetir|Senza ripetizione
+Repetir, desactivado|Repeat, off|Répéter, désactivé|Repetir, desativado|Ripeti, non attivo
+Alondra necesita permiso para ver la música guardada en este teléfono.|Alondra needs permission to see the music stored on this phone.|Alondra a besoin d'une autorisation pour voir la musique de ce téléphone.|Alondra precisa de permissão para ver a música guardada neste telefone.|Alondra ha bisogno del permesso per vedere la musica salvata su questo telefono.
+Buscando música…|Looking for music…|Recherche de musique…|Buscando música…|Cerco la musica…
+No hay canciones con ese nombre.|No songs with that name.|Aucun titre à ce nom.|Nenhuma música com esse nome.|Nessun brano con quel nome.
+Aún no hay música.\nCopia canciones a la carpeta Music del teléfono o a la microSD.|No music yet.\nCopy songs to the phone's Music folder or to the microSD card.|Pas encore de musique.\nCopie des titres dans le dossier Music du téléphone ou sur la microSD.|Ainda não há música.\nCopie músicas para a pasta Music do telefone ou para o microSD.|Ancora nessuna musica.\nCopia i brani nella cartella Music del telefono o sulla microSD.
+Sin título|Untitled|Sans titre|Sem título|Senza titolo
+Artista desconocido|Unknown artist|Artiste inconnu|Artista desconhecido|Artista sconosciuto
+Sin álbum|No album|Sans album|Sem álbum|Senza album
+Varios artistas|Various artists|Artistes divers|Vários artistas|Artisti vari
+1 canción|1 song|1 titre|1 música|1 brano
+{0} canciones|{0} songs|{0} titres|{0} músicas|{0} brani
+Suena ahora · {0}|Playing now · {0}|En lecture · {0}|Tocando agora · {0}|In riproduzione · {0}
+En vivo|Live|En direct|Ao vivo|In diretta
+En pausa|Paused|En pause|Em pausa|In pausa
+Conectando…|Connecting…|Connexion…|Conectando…|Connessione…
+Música en reproducción|Music playing|Musique en lecture|Música em reprodução|Musica in riproduzione
+Otra app está usando el sonido.|Another app is using the sound.|Une autre appli utilise le son.|Outro app está usando o som.|Un'altra app sta usando l'audio.
+No se pudo conectar con «{0}».|Couldn't connect to “{0}”.|Connexion impossible à « {0} ».|Não foi possível conectar a “{0}”.|Impossibile connettersi a «{0}».
+No se pudo reproducir «{0}».|Couldn't play “{0}”.|Impossible de lire « {0} ».|Não foi possível tocar “{0}”.|Impossibile riprodurre «{0}».
+# --- Sonido
+Salida|Output|Sortie|Saída|Uscita
+DAC USB|USB DAC|DAC USB|DAC USB|DAC USB
+Por el puerto Micro-USB|Through the Micro-USB port|Par le port Micro-USB|Pela porta Micro-USB|Dalla porta Micro-USB
+Audífonos o parlante|Headphones or speaker|Casque ou enceinte|Fones ou alto-falante|Cuffie o altoparlante
+Conector de 3.5 mm|3.5 mm jack|Prise 3,5 mm|Conector de 3,5 mm|Jack da 3,5 mm
+Audífonos o parlante inalámbrico|Wireless headphones or speaker|Casque ou enceinte sans fil|Fones ou caixa sem fio|Cuffie o cassa senza fili
+Parlante del teléfono|Phone speaker|Haut-parleur|Alto-falante|Altoparlante
+Cuando no hay nada conectado|When nothing is connected|Quand rien n'est branché|Quando nada está conectado|Quando non c'è nulla collegato
+Conectar por Bluetooth|Connect with Bluetooth|Connecter en Bluetooth|Conectar por Bluetooth|Connetti con Bluetooth
+Volumen|Volume|Volume|Volume|Volume
+Volumen de la música|Music volume|Volume de la musique|Volume da música|Volume della musica
+{0} % · Silencio|{0}% · Silent|{0} % · Silence|{0}% · Silêncio|{0}% · Silenzio
+{0} % · Bajo|{0}% · Low|{0} % · Bas|{0}% · Baixo|{0}% · Basso
+{0} % · Normal|{0}% · Normal|{0} % · Normal|{0}% · Normal|{0}% · Normale
+{0} % · Alto|{0}% · High|{0} % · Fort|{0}% · Alto|{0}% · Alto
+En uso|In use|Utilisé|Em uso|In uso
+Lista|Ready|Prêt|Pronta|Pronta
+Conectada|Connected|Connecté|Conectada|Collegata
+Sin conectar|Not connected|Non connecté|Desconectada|Non collegata
+En espera|Standing by|En attente|Em espera|In attesa
+Suena por: {0}|Playing on: {0}|Sortie : {0}|Tocando em: {0}|Suona da: {0}
+Saldrá por: {0}|Will play on: {0}|Sortie prévue : {0}|Vai tocar em: {0}|Suonerà da: {0}
+Ecualizador|Equalizer|Égaliseur|Equalizador|Equalizzatore
+Ecualizador · {0}|Equalizer · {0}|Égaliseur · {0}|Equalizador · {0}|Equalizzatore · {0}
+Refuerzo de graves|Bass boost|Renfort des basses|Reforço de graves|Rinforzo dei bassi
+Encendido|On|Activé|Ligado|Acceso
+Apagado|Off|Désactivé|Desligado|Spento
+Apagado · sonido original|Off · original sound|Désactivé · son d'origine|Desligado · som original|Spento · suono originale
+No disponible|Not available|Non disponible|Indisponível|Non disponibile
+Se aplica a tu música y a la radio de Alondra, no a Spotify.|Applies to your music and Alondra's radio, not to Spotify.|S'applique à ta musique et à la radio d'Alondra, pas à Spotify.|Vale para sua música e para a rádio do Alondra, não para o Spotify.|Vale per la tua musica e la radio di Alondra, non per Spotify.
+Este teléfono no ofrece ecualizador para otras apps.|This phone doesn't offer an equalizer to other apps.|Ce téléphone n'offre pas d'égaliseur aux autres applis.|Este telefone não oferece equalizador para outros apps.|Questo telefono non offre un equalizzatore alle altre app.
+{0}, {1} decibelios|{0}, {1} decibels|{0}, {1} décibels|{0}, {1} decibéis|{0}, {1} decibel
+Plano|Flat|Neutre|Plano|Piatto
+Graves|Bass|Basses|Graves|Bassi
+Voz|Voice|Voix|Voz|Voce
+Acústica|Acoustic|Acoustique|Acústica|Acustica
+A mi gusto|Custom|Personnel|Do meu jeito|Su misura
+Sin realce|No boost|Sans renfort|Sem realce|Nessun rinforzo
+Realce suave|Light boost|Renfort léger|Realce suave|Rinforzo leggero
+Realce moderado|Moderate boost|Renfort modéré|Realce moderado|Rinforzo moderato
+Realce alto · puede distorsionar|High boost · may distort|Renfort fort · peut saturer|Realce alto · pode distorcer|Rinforzo alto · può distorcere
+{0} %|{0}%|{0} %|{0}%|{0}%
+Sin refuerzo|No boost|Sans renfort|Sem reforço|Nessun rinforzo
+Suave|Light|Léger|Suave|Leggero
+Medio|Medium|Moyen|Médio|Medio
+Fuerte|Strong|Fort|Forte|Forte
+# --- Radio
+Nombre, género o lugar|Name, genre or place|Nom, genre ou lieu|Nome, gênero ou lugar|Nome, genere o luogo
+Buscar emisora|Find a station|Chercher une radio|Buscar rádio|Cerca una radio
+Explorar|Explore|Explorer|Explorar|Esplora
+Andina|Andean|Andine|Andina|Andina
+Favoritas|Favorites|Favorites|Favoritas|Preferite
+Intentar de nuevo|Try again|Réessayer|Tentar de novo|Riprova
+Elige género|Pick a genre|Choisis un genre|Escolha o gênero|Scegli il genere
+Elige país|Pick a country|Choisis un pays|Escolha o país|Scegli il paese
+Elige zona|Pick an area|Choisis une zone|Escolha a região|Scegli la zona
+Todo género|Any genre|Tout genre|Todo gênero|Ogni genere
+Todo el mundo|Whole world|Monde entier|Mundo todo|Tutto il mondo
+Todos los Andes|All the Andes|Toutes les Andes|Todos os Andes|Tutte le Ande
+Todos los géneros|All genres|Tous les genres|Todos os gêneros|Tutti i generi
+Aún no tienes favoritas.\nToca el corazón mientras suena una emisora.|No favorites yet.\nTap the heart while a station is playing.|Pas encore de favorites.\nTouche le cœur pendant qu'une radio joue.|Você ainda não tem favoritas.\nToque no coração enquanto uma rádio toca.|Ancora nessuna preferita.\nTocca il cuore mentre suona una radio.
+Buscando países…|Loading countries…|Recherche des pays…|Buscando países…|Cerco i paesi…
+Buscando emisoras…|Looking for stations…|Recherche de radios…|Buscando rádios…|Cerco le radio…
+No encontré emisoras.\nPrueba con otra palabra.|No stations found.\nTry another word.|Aucune radio trouvée.\nEssaie un autre mot.|Não encontrei rádios.\nTente outra palavra.|Nessuna radio trovata.\nProva un'altra parola.
+No hay emisoras con esa combinación.\nPrueba otro género o lugar.|No stations match that.\nTry another genre or place.|Aucune radio pour ce choix.\nEssaie un autre genre ou lieu.|Nenhuma rádio com essa combinação.\nTente outro gênero ou lugar.|Nessuna radio con questa scelta.\nProva un altro genere o luogo.
+No encontré opciones.|No options found.|Aucune option trouvée.|Não encontrei opções.|Nessuna opzione trovata.
+Revisa el Wi-Fi.|Check the Wi-Fi.|Vérifie le Wi-Fi.|Verifique o Wi-Fi.|Controlla il Wi-Fi.
+No hay conexión con el directorio de emisoras.|Can't reach the station directory.|Annuaire des radios injoignable.|Sem conexão com o diretório de rádios.|Elenco delle radio non raggiungibile.
+El directorio de emisoras respondió algo inesperado.|The station directory sent an unexpected answer.|L'annuaire des radios a donné une réponse inattendue.|O diretório de rádios respondeu algo inesperado.|L'elenco delle radio ha dato una risposta inattesa.
+1 emisora|1 station|1 radio|1 rádio|1 radio
+{0} emisoras|{0} stations|{0} radios|{0} rádios|{0} radio
+Emisora|Station|Radio|Rádio|Radio
+Elegido|Chosen|Choisi|Escolhido|Scelto
+Guardada en Favoritas|Saved to Favorites|Ajoutée aux favorites|Salva em Favoritas|Aggiunta alle preferite
+Quitada de Favoritas|Removed from Favorites|Retirée des favorites|Removida de Favoritas|Tolta dalle preferite
+Guardar en Favoritas|Save to Favorites|Ajouter aux favorites|Salvar em Favoritas|Aggiungi alle preferite
+Quitar de Favoritas|Remove from Favorites|Retirer des favorites|Remover de Favoritas|Togli dalle preferite
+Electrónica|Electronic|Électronique|Eletrônica|Elettronica
+Alternativa e indie|Alternative & indie|Alternatif et indé|Alternativa e indie|Alternativa e indie
+Folk y folclore|Folk & traditional|Folk et folklore|Folk e folclore|Folk e folclore
+Soul y funk|Soul & funk|Soul et funk|Soul e funk|Soul e funk
+Bossa y samba|Bossa & samba|Bossa et samba|Bossa e samba|Bossa e samba
+Baladas|Ballads|Ballades|Baladas|Ballate
+Años 80|80s|Années 80|Anos 80|Anni 80
+Años 90|90s|Années 90|Anos 90|Anni 90
+Ambiental|Ambient|Ambient|Ambiente|Ambient
+Noticias|News|Infos|Notícias|Notizie
+# --- Otras apps
+Sin instalar|Not installed|Non installée|Não instalado|Non installata
+Abrir|Open|Ouvrir|Abrir|Apri
+Controlar|Control|Contrôler|Controlar|Controlla
+Conectar|Connect|Connecter|Conectar|Connetti
+Ver en Play Store|See on Play Store|Voir sur Play Store|Ver na Play Store|Vedi sul Play Store
+Dar acceso|Give access|Donner l'accès|Dar acesso|Dai accesso
+Abrir {0}|Open {0}|Ouvrir {0}|Abrir {0}|Apri {0}
+{0} no está instalada en este teléfono.|{0} isn't installed on this phone.|{0} n'est pas installée sur ce téléphone.|{0} não está instalado neste telefone.|{0} non è installata su questo telefono.
+{0} todavía no está instalada.|{0} isn't installed yet.|{0} n'est pas encore installée.|{0} ainda não está instalado.|{0} non è ancora installata.
+No hay una app para abrirlo.|There's no app to open it.|Aucune appli pour l'ouvrir.|Não há um app para abrir.|Non c'è un'app per aprirlo.
+Para ver y controlar lo que suena, Android pide activar «Alondra» en Acceso a notificaciones. Alondra no lee ni guarda tus notificaciones.|To show and control what's playing, Android asks you to turn on “Alondra” in Notification access. Alondra doesn't read or store your notifications.|Pour voir et contrôler la lecture, Android demande d'activer « Alondra » dans l'accès aux notifications. Alondra ne lit ni ne garde tes notifications.|Para ver e controlar o que toca, o Android pede para ativar “Alondra” em Acesso a notificações. Alondra não lê nem guarda suas notificações.|Per vedere e controllare ciò che suona, Android chiede di attivare «Alondra» in Accesso alle notifiche. Alondra non legge né salva le tue notifiche.
+Abre {0} y pon algo.\nAl volver aquí podrás controlarlo.|Open {0} and play something.\nCome back here to control it.|Ouvre {0} et lance un titre.\nReviens ici pour le contrôler.|Abra {0} e toque algo.\nAo voltar aqui, você poderá controlar.|Apri {0} e fai partire qualcosa.\nTornando qui potrai controllarlo.
+# --- Sorpréndeme
+Sorpréndeme|Surprise me|Surprends-moi|Surpreenda-me|Sorprendimi
+Cerca|Close by|Tout près|Perto|Vicino
+Un paso al costado|One step aside|Un pas de côté|Um passo ao lado|Un passo di lato
+Lo opuesto|The opposite|À l'opposé|O oposto|L'opposto
+Otra sorpresa|Another one|Une autre|Outra surpresa|Un'altra
+Buscando…|Searching…|Recherche…|Buscando…|Cerco…
+Buscando una sorpresa…|Finding a surprise…|Je cherche une surprise…|Buscando uma surpresa…|Cerco una sorpresa…
+No coincide|Not a match|Ça ne colle pas|Não combina|Non è così
+Anotado. No volverá a salir por sorpresa.|Noted. It won't come up as a surprise again.|C'est noté. Elle ne reviendra plus en surprise.|Anotado. Não vai mais aparecer como surpresa.|Annotato. Non uscirà più come sorpresa.
+Elige un género para empezar|Pick a genre to start|Choisis un genre pour commencer|Escolha um gênero para começar|Scegli un genere per iniziare
+Partimos del género que elegiste|Starting from the genre you picked|On part du genre choisi|Partimos do gênero que você escolheu|Partiamo dal genere che hai scelto
+Partimos de tus emisoras favoritas|Starting from your favorite stations|On part de tes radios favorites|Partimos das suas rádios favoritas|Partiamo dalle tue radio preferite
+Partimos de lo que escuchas y tus favoritas|Starting from your listening and favorites|On part de tes écoutes et favorites|Partimos do que você ouve e das favoritas|Partiamo dai tuoi ascolti e preferite
+Elegir género|Pick a genre|Choisir un genre|Escolher gênero|Scegli il genere
+Según lo que escucho|Based on what I play|Selon mes écoutes|Pelo que eu ouço|In base ai miei ascolti
+Más {0}, en una emisora que no conoces|More {0}, on a station you don't know|Encore : {0}, sur une radio inconnue|Mais {0}, em uma rádio que você não conhece|Ancora {0}, su una radio che non conosci
+Tu género, en una emisora que no conoces|Your genre, on a station you don't know|Ton genre, sur une radio inconnue|Seu gênero, em uma rádio que você não conhece|Il tuo genere, su una radio che non conosci
+Géneros emparentados: {0}|Related genres: {0}|Genres cousins : {0}|Gêneros aparentados: {0}|Generi imparentati: {0}
+Un género emparentado con el tuyo|A genre related to yours|Un genre cousin du tien|Um gênero aparentado com o seu|Un genere imparentato col tuo
+Lo más lejano en el mapa: {0}|Farthest on the map: {0}|Au plus loin sur la carte : {0}|O mais distante no mapa: {0}|Il più lontano sulla mappa: {0}
+Lo más lejano en el mapa de géneros|The farthest on the genre map|Au plus loin sur la carte des genres|O mais distante no mapa de gêneros|Il più lontano sulla mappa dei generi
+Una emisora cuenta tras 3 minutos de escucha.|A station counts after 3 minutes of listening.|Une radio compte après 3 minutes d'écoute.|Uma rádio conta após 3 minutos de escuta.|Una radio conta dopo 3 minuti di ascolto.
+1 emisora escuchada.|1 station heard.|1 radio écoutée.|1 rádio ouvida.|1 radio ascoltata.
+{0} emisoras escuchadas.|{0} stations heard.|{0} radios écoutées.|{0} rádios ouvidas.|{0} radio ascoltate.
+El historial se queda en este teléfono.|Your history stays on this phone.|L'historique reste sur ce téléphone.|O histórico fica neste telefone.|La cronologia resta su questo telefono.
+Borrar historial|Clear history|Effacer l'historique|Apagar histórico|Cancella cronologia
+¿Borrar el historial de radio? Tus favoritas y tus correcciones se quedan.|Clear the radio history? Your favorites and corrections stay.|Effacer l'historique de la radio ? Tes favorites et tes corrections restent.|Apagar o histórico da rádio? Suas favoritas e correções ficam.|Cancellare la cronologia della radio? Preferite e correzioni restano.
+Cancelar|Cancel|Annuler|Cancelar|Annulla
+Borrar|Clear|Effacer|Apagar|Cancella
+No encontré emisoras. Prueba otro camino.|No stations found. Try another path.|Aucune radio trouvée. Essaie un autre chemin.|Não encontrei rádios. Tente outro caminho.|Nessuna radio trovata. Prova un'altra strada.
+# --- Correcciones
+Correcciones|Corrections|Corrections|Correções|Correzioni
+Correcciones · {0}|Corrections · {0}|Corrections · {0}|Correções · {0}|Correzioni · {0}
+Mis correcciones|My corrections|Mes corrections|Minhas correções|Le mie correzioni
+Aún no tienes correcciones.\nCuando una sorpresa no suene a lo que dice, toca «No coincide».|No corrections yet.\nWhen a surprise doesn't sound like it says, tap “Not a match”.|Pas encore de corrections.\nQuand une surprise ne sonne pas comme annoncé, touche « Ça ne colle pas ».|Você ainda não tem correções.\nQuando uma surpresa não soar como diz, toque em “Não combina”.|Ancora nessuna correzione.\nQuando una sorpresa non suona come dice, tocca «Non è così».
+Se comparte solo esta lista: emisoras y géneros. Nada de tu historial, y tú eliges a quién.|Only this list is shared: stations and genres. Nothing from your history, and you choose who gets it.|Seule cette liste est partagée : radios et genres. Rien de ton historique, et tu choisis à qui.|Só esta lista é compartilhada: rádios e gêneros. Nada do seu histórico, e você escolhe com quem.|Si condivide solo questa lista: radio e generi. Niente della cronologia, e scegli tu con chi.
+Compartir|Share|Partager|Compartilhar|Condividi
+Compartir correcciones|Share corrections|Partager les corrections|Compartilhar correções|Condividi le correzioni
+Correcciones de Alondra|Alondra corrections|Corrections d'Alondra|Correções do Alondra|Correzioni di Alondra
+No lo sé|I don't know|Je ne sais pas|Não sei|Non lo so
+¿Qué sonaba en {0}?|What was playing on {0}?|Que passait sur {0} ?|O que tocava em {0}?|Cosa suonava su {0}?
+Quitar corrección|Remove correction|Retirer la correction|Remover correção|Togli correzione
+No era {0} · ¿qué sonaba?|Not {0} · what was it?|Pas {0} · c'était quoi ?|Não era {0} · o que era?|Non era {0} · cos'era?
+No era {0} · sonaba {1}|Not {0} · it was {1}|Pas {0} · c'était {1}|Não era {0} · era {1}|Non era {0} · era {1}
+Correcciones para la radio de Alondra|Corrections for Alondra's radio|Corrections pour la radio d'Alondra|Correções para a rádio do Alondra|Correzioni per la radio di Alondra
+esperaba {0}, sonaba {1}|expected {0}, heard {1}|attendu {0}, entendu {1}|esperava {0}, tocava {1}|aspettavo {0}, suonava {1}
+esperaba {0} y no coincidía|expected {0}, not a match|attendu {0}, ce n'était pas ça|esperava {0} e não combinava|aspettavo {0}, non era così
+Datos para Alondra:|Data for Alondra:|Données pour Alondra :|Dados para o Alondra:|Dati per Alondra:
+# --- Los porqués
+Sigues en {0}, con una emisora nueva para ti.|Still {0}, on a station that's new to you.|Toujours {0}, sur une radio nouvelle pour toi.|Ainda {0}, em uma rádio nova para você.|Ancora {0}, su una radio nuova per te.
+De {0} a {1}. {2}|{0} → {1}. {2}|{0} → {1}. {2}|{0} → {1}. {2}|{0} → {1}. {2}
+Muy lejos {3}: {1}. {2}|Far away from {0}: {1}. {2}|{0} → {1}, au plus loin. {2}|{0} → {1}, bem longe. {2}|{0} → {1}, molto lontano. {2}
+Esta emisora dice tocar {0}.|This station says it plays {0}.|Cette radio dit passer : {0}.|Esta rádio diz tocar {0}.|Questa radio dice di suonare {0}.
+Esta emisora dice tocar {0}, entre muchas otras cosas.|This station says it plays {0}, among many other things.|Cette radio dit passer : {0}, parmi bien d'autres choses.|Esta rádio diz tocar {0}, entre muitas outras coisas.|Questa radio dice di suonare {0}, tra molte altre cose.
+ y | and | et | e | e 
+música andina|Andean music|musique andine|música andina|musica andina
+música tradicional|traditional music|musique traditionnelle|música tradicional|musica tradizionale
+música clásica|classical music|musique classique|música clássica|musica classica
+música céltica|Celtic music|musique celtique|música celta|musica celtica
+música africana|African music|musique africaine|música africana|musica africana
+música árabe|Arabic music|musique arabe|música árabe|musica araba
+Clásica|Classical|Classique|Clássica|Classica
+Tradicional|Traditional|Traditionnelle|Tradicional|Tradizionale
+Céltica|Celtic|Celtique|Celta|Celtica
+Africana|African|Africaine|Africana|Africana
+Árabe|Arabic|Arabe|Árabe|Araba
+Ópera|Opera|Opéra|Ópera|Opera
+Psicodelia|Psychedelia|Psychédélisme|Psicodelia|Psichedelia
+# --- Géneros
+Nació en Jamaica a fines de los 60, con el acento en el contratiempo.|Born in Jamaica in the late 60s, with the accent on the offbeat.|Né en Jamaïque à la fin des années 60, accent sur le contretemps.|Nasceu na Jamaica no fim dos anos 60, com o acento no contratempo.|Nato in Giamaica a fine anni 60, con l'accento in levare.
+Versiones de estudio con mucho bajo, eco y silencios.|Studio versions full of bass, echo and silence.|Des versions de studio pleines de basse, d'écho et de silences.|Versões de estúdio com muito baixo, eco e silêncios.|Versioni da studio piene di basso, eco e silenzi.
+Música jamaicana bailable, con vientos y guitarra a contratiempo.|Danceable Jamaican music, with horns and offbeat guitar.|Musique jamaïcaine dansante, cuivres et guitare à contretemps.|Música jamaicana dançante, com metais e guitarra no contratempo.|Musica giamaicana da ballo, con fiati e chitarra in levare.
+La música jamaicana de las fiestas con grandes parlantes.|The Jamaican music of sound system parties.|La musique jamaïcaine des fêtes à gros haut-parleurs.|A música jamaicana das festas com grandes caixas de som.|La musica giamaicana delle feste con grandi casse.
+Ritmos lentos y ambiente de película, con raíz en Bristol.|Slow beats and a film-like mood, rooted in Bristol.|Rythmes lents et ambiance de film, né à Bristol.|Ritmos lentos e clima de cinema, com raiz em Bristol.|Ritmi lenti e atmosfera da film, con radici a Bristol.
+Baterías rapidísimas sobre bajos lentos, del Londres de los 90.|Very fast drums over slow bass, from 90s London.|Batteries très rapides sur basses lentes, du Londres des années 90.|Baterias rapidíssimas sobre baixos lentos, da Londres dos anos 90.|Batterie velocissime su bassi lenti, dalla Londra degli anni 90.
+Rimas sobre ritmos, nacido en las fiestas del Bronx.|Rhymes over beats, born at parties in the Bronx.|Des rimes sur des rythmes, né dans les fêtes du Bronx.|Rimas sobre batidas, nascido nas festas do Bronx.|Rime su ritmi, nato alle feste del Bronx.
+El ritmo manda: bajo, batería y guitarra en un solo engranaje.|Rhythm rules: bass, drums and guitar locked together.|Le rythme commande : basse, batterie et guitare font bloc.|O ritmo manda: baixo, bateria e guitarra numa só engrenagem.|Comanda il ritmo: basso, batteria e chitarra in un solo ingranaggio.
+Voces intensas, con la emoción de la iglesia llevada a la canción.|Intense voices, bringing the feeling of church into song.|Des voix intenses, l'émotion de l'église portée en chanson.|Vozes intensas, com a emoção da igreja levada à canção.|Voci intense, con l'emozione della chiesa portata nella canzone.
+Música de pista de los 70, con pulso constante y cuerdas.|70s dance floor music, with a steady beat and strings.|La musique des pistes des années 70, pulsation régulière et cordes.|Música de pista dos anos 70, com pulso constante e cordas.|Musica da pista degli anni 70, con battito costante e archi.
+Baile electrónico nacido en los clubes de Chicago.|Electronic dance music born in Chicago clubs.|Danse électronique née dans les clubs de Chicago.|Dança eletrônica nascida nos clubes de Chicago.|Danza elettronica nata nei club di Chicago.
+Música de máquinas nacida en Detroit, repetitiva y profunda.|Machine music born in Detroit, repetitive and deep.|Musique de machines née à Detroit, répétitive et profonde.|Música de máquinas nascida em Detroit, repetitiva e profunda.|Musica di macchine nata a Detroit, ripetitiva e profonda.
+Sonido para habitar más que para bailar.|Sound to live in rather than dance to.|Un son à habiter plutôt qu'à danser.|Som para habitar mais do que para dançar.|Suono da abitare più che da ballare.
+Guitarras eléctricas, bajo y batería.|Electric guitars, bass and drums.|Guitares électriques, basse et batterie.|Guitarras elétricas, baixo e bateria.|Chitarre elettriche, basso e batteria.
+Rock hecho al margen de lo más comercial.|Rock made away from the mainstream.|Du rock fait en marge du plus commercial.|Rock feito à margem do mais comercial.|Rock fatto ai margini del più commerciale.
+Canciones cortas, rápidas y directas.|Short, fast, direct songs.|Des chansons courtes, rapides et directes.|Canções curtas, rápidas e diretas.|Canzoni corte, veloci e dirette.
+Sintetizadores y melodías del cambio a los 80.|Synths and melodies from the turn of the 80s.|Synthés et mélodies du passage aux années 80.|Sintetizadores e melodias da virada para os 80.|Sintetizzatori e melodie del passaggio agli anni 80.
+Guitarras densas y mucha potencia.|Dense guitars and a lot of power.|Guitares denses et beaucoup de puissance.|Guitarras densas e muita potência.|Chitarre dense e molta potenza.
+Rock que experimenta con ecos, capas y viajes largos.|Rock that plays with echoes, layers and long trips.|Du rock qui explore échos, couches et longs voyages.|Rock que experimenta com ecos, camadas e longas viagens.|Rock che sperimenta con echi, strati e lunghi viaggi.
+Canciones pensadas para quedarse en la memoria.|Songs made to stay in your memory.|Des chansons faites pour rester en mémoire.|Canções feitas para ficar na memória.|Canzoni pensate per restare in mente.
+Del sur de Estados Unidos: raíz de buena parte del rock.|From the southern United States: the root of much of rock.|Du sud des États-Unis : la racine d'une bonne part du rock.|Do sul dos Estados Unidos: raiz de boa parte do rock.|Dal sud degli Stati Uniti: radice di buona parte del rock.
+Improvisación y conversación entre músicos.|Improvisation and conversation between musicians.|Improvisation et conversation entre musiciens.|Improvisação e conversa entre músicos.|Improvvisazione e conversazione tra musicisti.
+Canciones que cuentan historias, del sur rural de Estados Unidos.|Songs that tell stories, from the rural southern United States.|Des chansons qui racontent, du sud rural des États-Unis.|Canções que contam histórias, do sul rural dos Estados Unidos.|Canzoni che raccontano storie, dal sud rurale degli Stati Uniti.
+Canción acústica en inglés, de raíz popular.|Acoustic songs in English, with popular roots.|Chanson acoustique en anglais, de racine populaire.|Canção acústica em inglês, de raiz popular.|Canzone acustica in inglese, di radice popolare.
+La música de raíz de cada país, con sus danzas e instrumentos.|Each country's roots music, with its dances and instruments.|La musique de racine de chaque pays, ses danses et instruments.|A música de raiz de cada país, com suas danças e instrumentos.|La musica di radice di ogni paese, con danze e strumenti propri.
+Violines, flautas y gaitas de Irlanda, Escocia y sus vecinos.|Fiddles, flutes and pipes from Ireland, Scotland and their neighbors.|Violons, flûtes et cornemuses d'Irlande, d'Écosse et des environs.|Violinos, flautas e gaitas da Irlanda, da Escócia e vizinhos.|Violini, flauti e cornamuse d'Irlanda, Scozia e dintorni.
+Orquestas, piano y coros, en la tradición escrita de Europa.|Orchestras, piano and choirs, in Europe's written tradition.|Orchestres, piano et chœurs, dans la tradition écrite d'Europe.|Orquestras, piano e coros, na tradição escrita da Europa.|Orchestre, pianoforte e cori, nella tradizione scritta europea.
+Teatro cantado, con orquesta y grandes voces.|Sung theater, with orchestra and great voices.|Du théâtre chanté, avec orchestre et grandes voix.|Teatro cantado, com orquestra e grandes vozes.|Teatro cantato, con orchestra e grandi voci.
+Samba en voz baja, con guitarra y acordes de jazz.|Hushed samba, with guitar and jazz chords.|Une samba à voix basse, guitare et accords de jazz.|Samba em voz baixa, com violão e acordes de jazz.|Samba a voce bassa, con chitarra e accordi jazz.
+Percusión y canto del Brasil afrodescendiente.|Percussion and song from Afro-Brazilian culture.|Percussions et chant du Brésil afro-descendant.|Percussão e canto do Brasil afrodescendente.|Percussioni e canto del Brasile afrodiscendente.
+Raíz cubana y puertorriqueña que creció en Nueva York.|Cuban and Puerto Rican roots that grew up in New York.|Racines cubaines et portoricaines qui ont grandi à New York.|Raiz cubana e porto-riquenha que cresceu em Nova York.|Radici cubane e portoricane cresciute a New York.
+Nació en Colombia y cada país la hizo suya.|Born in Colombia, and every country made it its own.|Née en Colombie, chaque pays se l'est appropriée.|Nasceu na Colômbia e cada país a fez sua.|Nata in Colombia, ogni paese l'ha fatta propria.
+Huaynos y otras músicas de los Andes, distintas en cada zona.|Huaynos and other music of the Andes, different in each area.|Huaynos et autres musiques des Andes, différentes selon les lieux.|Huaynos e outras músicas dos Andes, diferentes em cada região.|Huaynos e altre musiche delle Ande, diverse in ogni zona.
+Música del Río de la Plata, con el bandoneón al centro.|Music of the Río de la Plata, with the bandoneon at its heart.|Musique du Río de la Plata, le bandonéon au centre.|Música do Rio da Prata, com o bandoneón no centro.|Musica del Río de la Plata, con il bandoneon al centro.
+Cante, guitarra y palmas de Andalucía.|Singing, guitar and handclaps from Andalusia.|Chant, guitare et palmas d'Andalousie.|Canto, violão e palmas da Andaluzia.|Canto, chitarra e battiti di mani dell'Andalusia.
+Canto portugués de nostalgia, con guitarra portuguesa.|Portuguese songs of longing, with Portuguese guitar.|Chant portugais de nostalgie, avec guitare portugaise.|Canto português de saudade, com guitarra portuguesa.|Canto portoghese di nostalgia, con chitarra portoghese.
+Ritmos de un continente entero, muy distintos entre sí.|Rhythms from a whole continent, very different from each other.|Les rythmes de tout un continent, très différents entre eux.|Ritmos de um continente inteiro, muito diferentes entre si.|Ritmi di un intero continente, molto diversi tra loro.
+Melodías con notas que el piano no tiene.|Melodies with notes a piano doesn't have.|Des mélodies avec des notes que le piano n'a pas.|Melodias com notas que o piano não tem.|Melodie con note che il pianoforte non ha.
+# --- Parentescos
+El dub nació del reggae: en el estudio dejaban casi solo bajo, batería y eco.|Dub came from reggae: in the studio they left little but bass, drums and echo.|Le dub est né du reggae : en studio, on ne gardait presque que basse, batterie et écho.|O dub nasceu do reggae: no estúdio deixavam quase só baixo, bateria e eco.|Il dub è nato dal reggae: in studio restavano quasi solo basso, batteria ed eco.
+El reggae salió del ska jamaicano de los 60, con el pulso más lento.|Reggae grew out of 60s Jamaican ska, with a slower pulse.|Le reggae vient du ska jamaïcain des années 60, en plus lent.|O reggae saiu do ska jamaicano dos anos 60, com o pulso mais lento.|Il reggae viene dallo ska giamaicano degli anni 60, con battito più lento.
+El dancehall creció en Jamaica a partir del reggae.|Dancehall grew out of reggae in Jamaica.|Le dancehall a grandi en Jamaïque à partir du reggae.|O dancehall cresceu na Jamaica a partir do reggae.|La dancehall è cresciuta in Giamaica a partire dal reggae.
+El trip hop heredó los bajos y los ecos del dub.|Trip hop inherited dub's bass and echoes.|Le trip hop a hérité des basses et des échos du dub.|O trip hop herdou os graves e os ecos do dub.|Il trip hop ha ereditato i bassi e gli echi del dub.
+El drum and bass tomó del dub sus bajos profundos.|Drum and bass took its deep bass from dub.|La drum and bass a pris au dub ses basses profondes.|O drum and bass pegou do dub seus graves profundos.|La drum and bass ha preso dal dub i suoi bassi profondi.
+El dub techno une el pulso de uno con los ecos del otro.|Dub techno joins the pulse of one with the echoes of the other.|Le dub techno unit la pulsation de l'un aux échos de l'autre.|O dub techno une o pulso de um aos ecos do outro.|La dub techno unisce il battito dell'una agli echi dell'altro.
+En el Londres de fines de los 70, punk y dub compartieron público y escenarios.|In late 70s London, punk and dub shared crowds and stages.|Dans le Londres de la fin des années 70, punk et dub partageaient public et scènes.|Na Londres do fim dos anos 70, punk e dub dividiram público e palcos.|Nella Londra di fine anni 70, punk e dub condividevano pubblico e palchi.
+Muchas bandas mezclaron el ska con la velocidad del punk.|Many bands mixed ska with the speed of punk.|Beaucoup de groupes ont mêlé le ska à la vitesse du punk.|Muitas bandas misturaram o ska com a velocidade do punk.|Molte band hanno unito lo ska alla velocità del punk.
+DJ Kool Herc, nacido en Jamaica, llevó al Bronx la costumbre de los grandes parlantes.|DJ Kool Herc, born in Jamaica, brought the big sound system tradition to the Bronx.|DJ Kool Herc, né en Jamaïque, a apporté au Bronx la tradition des sound systems.|DJ Kool Herc, nascido na Jamaica, levou ao Bronx o costume das grandes caixas de som.|DJ Kool Herc, nato in Giamaica, portò nel Bronx la tradizione dei grandi sound system.
+El trip hop tomó los ritmos del hip hop y los volvió lentos.|Trip hop took hip hop beats and slowed them down.|Le trip hop a pris les rythmes du hip hop et les a ralentis.|O trip hop pegou as batidas do hip hop e as deixou lentas.|Il trip hop ha preso i ritmi dell'hip hop e li ha rallentati.
+Comparten la calma y el gusto por crear atmósferas.|They share a calm mood and a taste for atmosphere.|Ils partagent le calme et le goût des atmosphères.|Compartilham a calma e o gosto por criar atmosferas.|Condividono la calma e il gusto per le atmosfere.
+Los dos crecieron en las fiestas rave.|Both grew up in the rave scene.|Tous deux ont grandi dans les raves.|Os dois cresceram nas festas rave.|Entrambi sono cresciuti nei rave.
+Muchísimas bases del hip hop salen de discos de funk.|A great many hip hop beats come from funk records.|Énormément de rythmes du hip hop viennent de disques de funk.|Muitíssimas bases do hip hop vêm de discos de funk.|Moltissime basi dell'hip hop vengono da dischi funk.
+Grupos como A Tribe Called Quest rimaron sobre fragmentos de jazz.|Groups like A Tribe Called Quest rhymed over pieces of jazz.|Des groupes comme A Tribe Called Quest ont rimé sur des extraits de jazz.|Grupos como A Tribe Called Quest rimaram sobre trechos de jazz.|Gruppi come A Tribe Called Quest hanno rimato su frammenti di jazz.
+James Brown llevó el soul hacia el funk al poner el ritmo por delante.|James Brown took soul toward funk by putting rhythm first.|James Brown a mené la soul vers le funk en mettant le rythme devant.|James Brown levou o soul ao funk ao pôr o ritmo na frente.|James Brown ha portato il soul verso il funk mettendo il ritmo davanti.
+La música disco tomó los bajos del funk y los llevó a la pista.|Disco took funk's bass lines to the dance floor.|Le disco a emmené les basses du funk sur la piste.|A disco pegou os baixos do funk e os levou para a pista.|La disco ha portato in pista i bassi del funk.
+Fela Kuti unió el funk con ritmos de África occidental y nació el afrobeat.|Fela Kuti joined funk with West African rhythms, and afrobeat was born.|Fela Kuti a uni le funk aux rythmes d'Afrique de l'Ouest : l'afrobeat est né.|Fela Kuti uniu o funk a ritmos da África Ocidental e nasceu o afrobeat.|Fela Kuti ha unito il funk ai ritmi dell'Africa occidentale: è nato l'afrobeat.
+El soul lleva dentro el blues y el canto de iglesia.|Soul carries blues and church singing inside it.|La soul porte en elle le blues et le chant d'église.|O soul carrega dentro o blues e o canto de igreja.|Il soul porta dentro il blues e il canto di chiesa.
+El house nació cuando los DJ de Chicago rehicieron la música disco.|House was born when Chicago DJs reworked disco.|La house est née quand les DJ de Chicago ont refait le disco.|O house nasceu quando os DJs de Chicago refizeram a disco.|La house è nata quando i DJ di Chicago hanno rifatto la disco.
+El pop de baile aprendió mucho de la música disco.|Dance pop learned a lot from disco.|La pop dansante a beaucoup appris du disco.|O pop dançante aprendeu muito com a disco.|Il pop da ballo ha imparato molto dalla disco.
+El house de Chicago y el techno de Detroit crecieron casi a la vez en los 80.|Chicago house and Detroit techno grew up almost together in the 80s.|La house de Chicago et la techno de Detroit ont grandi presque ensemble dans les années 80.|O house de Chicago e o techno de Detroit cresceram quase juntos nos anos 80.|La house di Chicago e la techno di Detroit sono cresciute quasi insieme negli anni 80.
+En las fiestas de techno había salas tranquilas donde sonaba ambient.|Techno parties had quiet rooms where ambient was played.|Les fêtes techno avaient des salles calmes où passait de l'ambient.|Nas festas de techno havia salas calmas onde tocava ambient.|Alle feste techno c'erano sale tranquille dove suonava l'ambient.
+Los pioneros de Detroit escuchaban a Kraftwerk y el pop de sintetizadores.|Detroit's pioneers listened to Kraftwerk and synth pop.|Les pionniers de Detroit écoutaient Kraftwerk et la pop synthétique.|Os pioneiros de Detroit ouviam Kraftwerk e o pop de sintetizadores.|I pionieri di Detroit ascoltavano i Kraftwerk e il synth pop.
+Erik Satie ya imaginaba una música de fondo décadas antes del ambient.|Erik Satie imagined background music decades before ambient.|Erik Satie imaginait déjà une musique de fond des décennies avant l'ambient.|Erik Satie já imaginava uma música de fundo décadas antes do ambient.|Erik Satie immaginava una musica di sottofondo decenni prima dell'ambient.
+El rock nació, en buena parte, de electrificar y acelerar el blues.|Rock was born, in large part, from plugging in and speeding up the blues.|Le rock est né, en bonne part, d'un blues électrifié et accéléré.|O rock nasceu, em boa parte, de eletrificar e acelerar o blues.|Il rock è nato, in buona parte, da un blues elettrificato e accelerato.
+El punk devolvió el rock a lo básico: pocos acordes y mucha energía.|Punk took rock back to basics: few chords, lots of energy.|Le punk a ramené le rock à l'essentiel : peu d'accords, beaucoup d'énergie.|O punk devolveu o rock ao básico: poucos acordes e muita energia.|Il punk ha riportato il rock all'essenziale: pochi accordi e molta energia.
+El metal llevó el rock pesado de fines de los 60 hacia algo más denso.|Metal took the heavy rock of the late 60s somewhere denser.|Le metal a mené le rock lourd de la fin des années 60 vers plus de densité.|O metal levou o rock pesado do fim dos anos 60 a algo mais denso.|Il metal ha portato il rock pesante di fine anni 60 verso qualcosa di più denso.
+El indie es rock que tomó un camino propio.|Indie is rock that took its own path.|L'indie, c'est du rock qui a pris son propre chemin.|O indie é rock que tomou um caminho próprio.|L'indie è rock che ha preso una strada propria.
+La psicodelia abrió el rock de los 60 a los ecos y los viajes largos.|Psychedelia opened 60s rock to echoes and long trips.|Le psychédélisme a ouvert le rock des années 60 aux échos et aux longs voyages.|A psicodelia abriu o rock dos anos 60 aos ecos e às longas viagens.|La psichedelia ha aperto il rock degli anni 60 agli echi e ai lunghi viaggi.
+En los 60, Bob Dylan pasó del folk a la guitarra eléctrica.|In the 60s, Bob Dylan went from folk to electric guitar.|Dans les années 60, Bob Dylan est passé du folk à la guitare électrique.|Nos anos 60, Bob Dylan passou do folk à guitarra elétrica.|Negli anni 60 Bob Dylan è passato dal folk alla chitarra elettrica.
+Se han mezclado desde el principio: piensa en los Beatles.|They have mixed from the start: think of the Beatles.|Ils se mêlent depuis le début : pense aux Beatles.|Misturam-se desde o começo: pense nos Beatles.|Si mescolano dall'inizio: pensa ai Beatles.
+El indie heredó del punk la idea de hacerlo uno mismo.|Indie inherited punk's do-it-yourself idea.|L'indie a hérité du punk l'idée de tout faire soi-même.|O indie herdou do punk a ideia de fazer você mesmo.|L'indie ha ereditato dal punk l'idea del fai da te.
+La new wave salió del punk, con más melodía y sintetizadores.|New wave came out of punk, with more melody and synths.|La new wave vient du punk, avec plus de mélodie et de synthés.|A new wave saiu do punk, com mais melodia e sintetizadores.|La new wave viene dal punk, con più melodia e sintetizzatori.
+La new wave llenó de sintetizadores el pop de los 80.|New wave filled 80s pop with synths.|La new wave a rempli de synthés la pop des années 80.|A new wave encheu de sintetizadores o pop dos anos 80.|La new wave ha riempito di sintetizzatori il pop degli anni 80.
+Muchas bandas indie volvieron a los ecos de la psicodelia.|Many indie bands went back to psychedelic echoes.|Beaucoup de groupes indie sont revenus aux échos psychédéliques.|Muitas bandas indie voltaram aos ecos da psicodelia.|Molte band indie sono tornate agli echi della psichedelia.
+En el Perú, grupos como Los Destellos tocaron cumbia con guitarras psicodélicas.|In Peru, groups like Los Destellos played cumbia with psychedelic guitars.|Au Pérou, des groupes comme Los Destellos jouaient la cumbia avec des guitares psychédéliques.|No Peru, grupos como Los Destellos tocaram cumbia com guitarras psicodélicas.|In Perù gruppi come Los Destellos suonavano cumbia con chitarre psichedeliche.
+El jazz creció usando la forma y las notas del blues.|Jazz grew up using the shape and notes of the blues.|Le jazz a grandi avec la forme et les notes du blues.|O jazz cresceu usando a forma e as notas do blues.|Il jazz è cresciuto usando la forma e le note del blues.
+Compartieron canciones y músicos en el sur de Estados Unidos.|They shared songs and musicians in the southern United States.|Ils ont partagé chansons et musiciens dans le sud des États-Unis.|Dividiram canções e músicos no sul dos Estados Unidos.|Hanno condiviso canzoni e musicisti nel sud degli Stati Uniti.
+Los dos vienen de la canción popular contada con guitarra.|Both come from popular songs told with a guitar.|Tous deux viennent de la chanson populaire racontée à la guitare.|Os dois vêm da canção popular contada com violão.|Entrambi vengono dalla canzone popolare raccontata con la chitarra.
+Muchas canciones folk cruzaron el Atlántico desde Irlanda y Escocia.|Many folk songs crossed the Atlantic from Ireland and Scotland.|Beaucoup de chansons folk ont traversé l'Atlantique depuis l'Irlande et l'Écosse.|Muitas canções folk cruzaram o Atlântico vindas da Irlanda e da Escócia.|Molte canzoni folk hanno attraversato l'Atlantico da Irlanda e Scozia.
+El folk en inglés también empezó como música de pueblo.|Folk in English also began as village music.|Le folk en anglais est aussi né comme musique de village.|O folk em inglês também começou como música do povo.|Anche il folk in inglese è nato come musica di paese.
+Las dos se aprenden en fiestas y pueblos, de una generación a otra.|Both are learned at festivals and in villages, from one generation to the next.|Les deux s'apprennent dans les fêtes et les villages, d'une génération à l'autre.|As duas se aprendem em festas e povoados, de uma geração a outra.|Entrambe si imparano nelle feste e nei paesi, di generazione in generazione.
+La música céltica es la tradición de Irlanda, Escocia y sus vecinos.|Celtic music is the tradition of Ireland, Scotland and their neighbors.|La musique celtique est la tradition d'Irlande, d'Écosse et des environs.|A música celta é a tradição da Irlanda, da Escócia e vizinhos.|La musica celtica è la tradizione d'Irlanda, Scozia e dintorni.
+Stan Getz y João Gilberto unieron el jazz con la bossa nova.|Stan Getz and João Gilberto brought jazz and bossa nova together.|Stan Getz et João Gilberto ont uni le jazz et la bossa nova.|Stan Getz e João Gilberto uniram o jazz e a bossa nova.|Stan Getz e João Gilberto hanno unito il jazz e la bossa nova.
+Comparten músicos, vientos e improvisación en Nueva York.|They share musicians, horns and improvisation in New York.|À New York, ils partagent musiciens, cuivres et improvisation.|Compartilham músicos, metais e improvisação em Nova York.|A New York condividono musicisti, fiati e improvvisazione.
+Paco de Lucía improvisó junto a músicos de jazz.|Paco de Lucía improvised alongside jazz musicians.|Paco de Lucía a improvisé avec des musiciens de jazz.|Paco de Lucía improvisou ao lado de músicos de jazz.|Paco de Lucía ha improvvisato con musicisti jazz.
+La bossa nova es hija del samba, tocada en voz baja.|Bossa nova is samba's child, played softly.|La bossa nova est fille de la samba, jouée à voix basse.|A bossa nova é filha do samba, tocada em voz baixa.|La bossa nova è figlia del samba, suonata a voce bassa.
+Las dos mezclan herencias africanas y americanas en el Caribe.|Both mix African and American heritage in the Caribbean.|Les deux mêlent héritages africains et américains dans les Caraïbes.|As duas misturam heranças africanas e americanas no Caribe.|Entrambe mescolano eredità africane e americane nei Caraibi.
+En el corazón de la salsa hay ritmos llevados de África a Cuba.|At the heart of salsa are rhythms carried from Africa to Cuba.|Au cœur de la salsa, des rythmes venus d'Afrique à Cuba.|No coração da salsa há ritmos levados da África a Cuba.|Nel cuore della salsa ci sono ritmi portati dall'Africa a Cuba.
+El samba guarda la percusión que llegó a Brasil desde África.|Samba keeps the percussion that came to Brazil from Africa.|La samba garde les percussions venues d'Afrique au Brésil.|O samba guarda a percussão que chegou da África ao Brasil.|Il samba conserva le percussioni arrivate in Brasile dall'Africa.
+La chicha peruana mezcló la cumbia con melodías del huayno.|Peruvian chicha mixed cumbia with huayno melodies.|La chicha péruvienne a mêlé la cumbia aux mélodies du huayno.|A chicha peruana misturou a cumbia com melodias do huayno.|La chicha peruviana ha unito la cumbia alle melodie del huayno.
+Astor Piazzolla llevó el tango a la sala de conciertos.|Astor Piazzolla took tango to the concert hall.|Astor Piazzolla a mené le tango à la salle de concert.|Astor Piazzolla levou o tango à sala de concerto.|Astor Piazzolla ha portato il tango nella sala da concerto.
+Dos cantos de puerto y nostalgia, uno en Buenos Aires y otro en Lisboa.|Two songs of harbor and longing, one in Buenos Aires, the other in Lisbon.|Deux chants de port et de nostalgie, l'un à Buenos Aires, l'autre à Lisbonne.|Dois cantos de porto e saudade, um em Buenos Aires e outro em Lisboa.|Due canti di porto e nostalgia, uno a Buenos Aires e l'altro a Lisbona.
+Andalucía vivió siglos de cultura árabe, y muchos oyen esa huella en el flamenco.|Andalusia lived centuries of Arab culture, and many hear that trace in flamenco.|L'Andalousie a vécu des siècles de culture arabe, et beaucoup en entendent la trace dans le flamenco.|A Andaluzia viveu séculos de cultura árabe, e muitos ouvem essa marca no flamenco.|L'Andalusia ha vissuto secoli di cultura araba, e molti ne sentono la traccia nel flamenco.
+La ópera une la orquesta clásica con el teatro.|Opera joins the classical orchestra with theater.|L'opéra unit l'orchestre classique et le théâtre.|A ópera une a orquestra clássica ao teatro.|L'opera unisce l'orchestra classica al teatro.

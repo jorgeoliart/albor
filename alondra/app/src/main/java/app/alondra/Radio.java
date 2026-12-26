@@ -45,7 +45,6 @@ final class Radio {
             {"Tango", "tango"}, {"Flamenco", "flamenco"}, {"Baladas", "baladas", "ballads"}, {"Años 80", "80s", "1980s"}, {"Años 90", "90s", "1990s"},
             {"Ambiental", "ambient", "chillout"}, {"Noticias", "news", "noticias"}};
 
-    private static final Locale ES = new Locale("es");
     private static final String[] SERVERS = {"https://all.api.radio-browser.info", "https://de1.api.radio-browser.info", "https://fi1.api.radio-browser.info"};
     private static final int LIMIT = 4 * 1024 * 1024;
 
@@ -82,19 +81,19 @@ final class Radio {
 
     static List<Choice> genres() {
         List<Choice> out = new ArrayList<>();
-        out.add(new Choice("", "Todos los géneros", ""));
-        for (String[] g : GENRES) out.add(new Choice(g[0], g[0], ""));
+        out.add(new Choice("", L.t("Todos los géneros"), ""));
+        for (String[] g : GENRES) out.add(new Choice(g[0], L.t(g[0]), ""));
         return out;
     }
 
     static List<Choice> zones() {
         List<Choice> out = new ArrayList<>();
-        out.add(new Choice("", "Todos los Andes", "música andina"));
+        out.add(new Choice("", L.t("Todos los Andes"), L.t("música andina")));
         for (Andes.Zone z : Andes.ZONES) out.add(new Choice(z.name, z.name, ""));
         return out;
     }
 
-    static String countryName(String code) { return new Locale("", code).getDisplayCountry(ES); }
+    static String countryName(String code) { return new Locale("", code).getDisplayCountry(L.locale()); }
 
     /** Género y país se combinan; vacío significa «todos». */
     void explore(String genre, String country, Result<List<Track>> r) {
@@ -121,8 +120,8 @@ final class Radio {
             Andes.Zone z = Andes.zone(name, o.optString("state", ""), tags, o.optDouble("geo_lat"), o.optDouble("geo_long"));
             boolean music = Andes.music(name, tags, o.optString("language", ""));
             if (zone.isEmpty() ? !music : z == null || !z.name.equals(zone)) continue;
-            String place = z == null ? "Perú" : z.name + ", Perú", sound = sound(o);
-            (music ? first : others).add(track(o, place, music ? "Andina" + (sound.isEmpty() ? "" : " · " + sound) : sound));
+            String place = z == null ? countryName("PE") : z.name + ", " + countryName("PE"), sound = sound(o);
+            (music ? first : others).add(track(o, place, music ? L.t("Andina") + (sound.isEmpty() ? "" : " · " + sound) : sound));
         }
         first.addAll(others);
         return first;
@@ -143,7 +142,7 @@ final class Radio {
                 String rest = plain.equals(country) ? "" : plain.endsWith(" " + country) ? plain.substring(0, plain.length() - country.length())
                         : plain.startsWith(country + " ") ? plain.substring(country.length()) : null;
                 if (rest == null) continue;
-                rest = rest.replaceAll("\\b(de|en|del|la|el)\\b", " ").replaceAll("\\s+", " ").trim();
+                rest = rest.replaceAll("\\b(de|en|del|la|el|in|of|the|du|des|em|da|do|di)\\b", " ").replaceAll("\\s+", " ").trim();
                 String place = "&countrycode=" + code;
                 if (rest.isEmpty()) filters.add(place);
                 else {
@@ -164,7 +163,7 @@ final class Radio {
     }
 
     private static List<String> tags(String plain) {
-        for (String[] g : GENRES) if (Andes.plain(g[0]).equals(plain)) return java.util.Arrays.asList(g).subList(1, g.length);
+        for (String[] g : GENRES) if (Andes.plain(g[0]).equals(plain) || Andes.plain(L.t(g[0])).equals(plain)) return java.util.Arrays.asList(g).subList(1, g.length);
         return java.util.Collections.singletonList(plain);
     }
 
@@ -176,7 +175,7 @@ final class Radio {
     }
 
     private Track track(JSONObject o, String place, String detail) throws JSONException {
-        return Track.station(o.getString("stationuuid"), o.optString("name", "Emisora").trim().replaceAll("\\s+", " "), place, detail, direct(o.getString("url_resolved")),
+        return Track.station(o.getString("stationuuid"), o.optString("name", L.t("Emisora")).trim().replaceAll("\\s+", " "), place, detail, direct(o.getString("url_resolved")),
                 String.join(",", approved.apply(o.optString("stationuuid"), Compass.of(o.optString("name", ""), o.optString("tags", ""), o.optString("countrycode", "")))), o.optString("countrycode", ""));
     }
 
@@ -267,11 +266,11 @@ final class Radio {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 String code = o.optString("iso_3166_1", "");
-                if (code.length() == 2) out.add(new Choice(code, countryName(code), o.optInt("stationcount") + (o.optInt("stationcount") == 1 ? " emisora" : " emisoras")));
+                if (code.length() == 2) out.add(new Choice(code, countryName(code), o.optInt("stationcount") == 1 ? L.t("1 emisora") : L.t("{0} emisoras", o.optInt("stationcount"))));
             }
-            java.text.Collator order = java.text.Collator.getInstance(ES);
+            java.text.Collator order = java.text.Collator.getInstance(L.locale());
             out.sort((x, y) -> x.key.equals("PE") != y.key.equals("PE") ? (x.key.equals("PE") ? -1 : 1) : order.compare(x.label, y.label));
-            out.add(0, new Choice("", "Todo el mundo", ""));
+            out.add(0, new Choice("", L.t("Todo el mundo"), ""));
             return out;
         }, r);
     }
@@ -283,8 +282,8 @@ final class Radio {
             T value = null;
             String error = null;
             try { value = job.run(); }
-            catch (IOException e) { error = "No hay conexión con el directorio de emisoras."; }
-            catch (JSONException | RuntimeException e) { error = "El directorio de emisoras respondió algo inesperado."; }
+            catch (IOException e) { error = L.t("No hay conexión con el directorio de emisoras."); }
+            catch (JSONException | RuntimeException e) { error = L.t("El directorio de emisoras respondió algo inesperado."); }
             T v = value;
             String e = error;
             main.post(() -> r.done(v, e));
@@ -299,7 +298,7 @@ final class Radio {
                 c = (HttpURLConnection) new URL(server + path).openConnection();
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(15000);
-                c.setRequestProperty("User-Agent", "Alondra/0.6");
+                c.setRequestProperty("User-Agent", "Alondra/0.7");
                 if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] b = new byte[16384];
@@ -327,12 +326,17 @@ final class Radio {
             JSONArray a = new JSONArray(saved.getString("favoritas", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(Track.station(o.getString("id"), o.getString("n"), o.getString("p"), o.getString("d"), o.getString("u"), o.optString("g"), o.optString("c")));
+                out.add(Track.station(o.getString("id"), o.getString("n"), place(o.getString("p"), o.optString("c")), o.getString("d"), o.getString("u"), o.optString("g"), o.optString("c")));
             }
         } catch (JSONException ignored) {
             // Lista dañada: se muestra vacía y la próxima favorita la reescribe.
         }
         return out;
+    }
+
+    /** El país se vuelve a escribir en el idioma de ahora. */
+    private static String place(String saved, String country) {
+        return country.isEmpty() ? saved : saved.substring(0, saved.lastIndexOf(", ") < 0 ? 0 : saved.lastIndexOf(", ") + 2) + countryName(country);
     }
 
     boolean isFavorite(Track t) {

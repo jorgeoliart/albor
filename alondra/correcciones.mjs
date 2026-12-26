@@ -23,7 +23,7 @@ const known = new Set(old.map((l) => l.trim().split('|').slice(0, 2).join('|')))
 const found = new Map();
 for (const f of files) {
   const text = fs.readFileSync(f, 'utf8').normalize('NFC');
-  const names = [...text.matchAll(/^• (.+): esperaba .+$/gm)].map((m) => m[1]);
+  const names = [...text.matchAll(/^• (.+): .+$/gm)].map((m) => m[1]);
   text.split(/\r?\n/).filter((l) => line.test(l.trim())).forEach((l, i) => {
     const v = valid(l);
     if (!v) { console.log(`Ignorada en ${path.basename(f)}: género desconocido`); return; }

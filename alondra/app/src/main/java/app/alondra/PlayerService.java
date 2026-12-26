@@ -76,6 +76,7 @@ public final class PlayerService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        Language.init(this);
         audio = getSystemService(AudioManager.class);
         audioSession = audio.generateAudioSessionId();
         tone = new Tone(this, audioSession);
@@ -84,7 +85,7 @@ public final class PlayerService extends Service {
         wifi.setReferenceCounted(false);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes)
                 .setOnAudioFocusChangeListener(this::onFocus).build();
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "Música en reproducción", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, L.t("Música en reproducción"), NotificationManager.IMPORTANCE_LOW);
         channel.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         session = new MediaSession(this, "Alondra");
@@ -172,7 +173,7 @@ public final class PlayerService extends Service {
         if (queue.isEmpty()) return;
         if (player == null) { load(queue.index(), pendingSeek, true); return; }
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            error = "Otra app está usando el sonido.";
+            error = L.t("Otra app está usando el sonido.");
             halt();
             return;
         }
@@ -350,7 +351,7 @@ public final class PlayerService extends Service {
 
     private void failed() {
         Track t = queue.current();
-        error = t != null && t.live() ? "No se pudo conectar con «" + t.title + "»." : "No se pudo reproducir «" + (t == null ? "esta canción" : t.title) + "».";
+        error = t != null && t.live() ? L.t("No se pudo conectar con «{0}».", t.title) : L.t("No se pudo reproducir «{0}».", t == null ? "…" : t.title);
         if (hunting && wantsToPlay && queue.at(queue.index() + 1) != null) {
             error = null;
             load(queue.index() + 1, 0, true);
@@ -454,9 +455,9 @@ public final class PlayerService extends Service {
                 .setContentTitle(t.title).setContentText(t.artist).setSubText(t.album)
                 .setLargeIcon(cover).setColor(Ui.ACCENT).setContentIntent(openApp())
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false).setOngoing(wantsToPlay)
-                .addAction(action(R.drawable.ic_prev, "Anterior", PREV))
-                .addAction(wantsToPlay ? action(R.drawable.ic_pause, "Pausar", TOGGLE) : action(R.drawable.ic_play, "Reproducir", TOGGLE))
-                .addAction(action(R.drawable.ic_next, "Siguiente", NEXT))
+                .addAction(action(R.drawable.ic_prev, L.t("Anterior"), PREV))
+                .addAction(wantsToPlay ? action(R.drawable.ic_pause, L.t("Pausar"), TOGGLE) : action(R.drawable.ic_play, L.t("Reproducir"), TOGGLE))
+                .addAction(action(R.drawable.ic_next, L.t("Siguiente"), NEXT))
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2))
                 .build();
     }

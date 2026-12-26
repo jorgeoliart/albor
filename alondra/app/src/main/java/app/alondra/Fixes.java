@@ -55,12 +55,12 @@ final class Fixes {
 
     /** Lo que se comparte: arriba para leer, abajo para la herramienta. Solo emisoras y géneros. */
     static String share(List<Fix> fixes) {
-        StringBuilder people = new StringBuilder("Correcciones para la radio de Alondra\n"), machine = new StringBuilder();
+        StringBuilder people = new StringBuilder(L.t("Correcciones para la radio de Alondra") + "\n"), machine = new StringBuilder();
         for (Fix f : fixes) {
-            people.append("\n• ").append(f.name).append(f.country.isEmpty() ? "" : " (" + f.country + ")").append(": esperaba ").append(Compass.said(f.expected))
-                    .append(f.heard.isEmpty() ? " y no coincidía" : ", sonaba " + Compass.said(f.heard));
+            people.append("\n• ").append(f.name).append(f.country.isEmpty() ? "" : " (" + f.country + ")").append(": ")
+                    .append(f.heard.isEmpty() ? L.t("esperaba {0} y no coincidía", Compass.said(f.expected)) : L.t("esperaba {0}, sonaba {1}", Compass.said(f.expected), Compass.said(f.heard)));
             machine.append("\n").append(f.line());
         }
-        return people + "\n\nDatos para Alondra:" + machine + "\n";
+        return people + "\n\n" + L.t("Datos para Alondra:") + machine + "\n";
     }
 }

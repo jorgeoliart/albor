@@ -75,7 +75,7 @@ final class Widgets {
 
         void set(boolean playing) {
             path = Curves.parse(playing ? PAUSE : PLAY);
-            setContentDescription(playing ? "Pausar" : "Reproducir");
+            setContentDescription(playing ? L.t("Pausar") : L.t("Reproducir"));
             invalidate();
         }
 
@@ -115,7 +115,9 @@ final class Widgets {
         b.setSelected(active);
         b.setBackground(Ui.touch(22));
         b.setStateListAnimator(null);
-        b.setPadding(0, 0, 0, 0);
+        b.setPadding(Ui.px(8), 0, Ui.px(8), 0);
+        b.setMaxLines(1);
+        b.setAutoSizeTextTypeUniformWithConfiguration(Math.round(10 * Ui.scale), Math.round(14 * Ui.scale), 1, android.util.TypedValue.COMPLEX_UNIT_PX); // Cada idioma mide distinto.
         return b;
     }
 

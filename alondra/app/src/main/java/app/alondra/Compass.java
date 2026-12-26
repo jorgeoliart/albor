@@ -16,6 +16,14 @@ import java.util.regex.Pattern;
  * No usa nada de Android: se prueba en la PC.
  */
 final class Compass {
+    /** Frases que se traducen; la prueba revisa que no falte ninguna. */
+    static List<String> phrases() {
+        List<String> out = new ArrayList<>();
+        for (Genre g : ALL.values()) out.add(g.about);
+        for (String[] k : KIN) out.add(k[2]);
+        return out;
+    }
+
     /** Letras que caben en la pantalla de reproducción. */
     static final int FITS = 175;
     static final int NEAR = 0, ASIDE = 1, FAR = 2;
@@ -180,10 +188,11 @@ final class Compass {
 
     /** El nombre del género dentro de una frase. */
     static String said(String genre) {
-        if (Arrays.asList(ANDEAN, ROOTS, "Clásica", "Céltica", "Africana", "Árabe").contains(genre)) return "música " + genre.toLowerCase(java.util.Locale.ROOT);
-        return genre.toLowerCase(java.util.Locale.ROOT);
+        if (Arrays.asList(ANDEAN, ROOTS, "Clásica", "Céltica", "Africana", "Árabe").contains(genre)) return L.t("música " + genre.toLowerCase(java.util.Locale.ROOT));
+        return L.t(genre).toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** Solo el castellano necesita «del rock» o «de la salsa»; los otros idiomas usan frases que lo evitan. */
     private static String away(String genre) {
         String g = said(genre);
         return (g.startsWith("música") || Arrays.asList("Cumbia", "Salsa", "Psicodelia", OPERA, "Bossa nova", "New wave").contains(genre) ? "de la " : "del ") + g;
@@ -191,7 +200,8 @@ final class Compass {
 
     private static String list(List<String> genres) {
         StringBuilder out = new StringBuilder();
-        for (int i = 0; i < genres.size(); i++) out.append(i == 0 ? "" : i < genres.size() - 1 ? ", " : genres.get(i).startsWith("I") ? " e " : " y ").append(said(genres.get(i)));
+        for (int i = 0; i < genres.size(); i++)
+            out.append(i == 0 ? "" : i < genres.size() - 1 ? ", " : L.code().equals("es") && genres.get(i).startsWith("I") ? " e " : L.t(" y ")).append(said(genres.get(i)));
         return out.toString();
     }
 
@@ -228,16 +238,17 @@ final class Compass {
 
     /** El porqué: primero el camino entre géneros; después, lo que la emisora dice de sí misma, sin darlo por seguro. */
     static String why(String from, String to, int way, List<String> says) {
-        String road = way == NEAR ? "Sigues en " + said(from) + ", con una emisora nueva para ti."
-                : way == ASIDE ? "De " + said(from) + " a " + said(to) + ". " + NEXT.get(from).get(to)
-                : "Muy lejos " + away(from) + ": " + said(to) + ". " + genre(to).about;
-        if (says.isEmpty()) return road + " Esta emisora dice tocar " + said(to) + ", entre muchas otras cosas.";
+        String road = way == NEAR ? L.t("Sigues en {0}, con una emisora nueva para ti.", said(from))
+                : way == ASIDE ? L.t("De {0} a {1}. {2}", said(from), said(to), L.t(NEXT.get(from).get(to)))
+                : L.t("Muy lejos {3}: {1}. {2}", said(from), said(to), L.t(genre(to).about), away(from));
+        road = road.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + road.substring(1);
+        if (says.isEmpty()) return road + " " + L.t("Esta emisora dice tocar {0}, entre muchas otras cosas.", said(to));
         List<String> all = new ArrayList<>(says);
         all.remove(to);
         all.add(0, to);
         String out = "";
         for (int n = Math.min(3, all.size()); n > 0; n--) {
-            out = road + " Esta emisora dice tocar " + list(all.subList(0, n)) + ".";
+            out = road + " " + L.t("Esta emisora dice tocar {0}.", list(all.subList(0, n)));
             if (out.length() <= FITS) break;
         }
         return out;
